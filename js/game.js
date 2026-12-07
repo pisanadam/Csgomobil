@@ -102,7 +102,7 @@ G.startMatch = function () {
   if (this.aim) pt = 'T';
   this.sideOfGroup = [pt, pt === 'T' ? 'CT' : 'T'];
   this.score = [0, 0]; this.lossStreak = { T: 0, CT: 0 };
-  this.dm = S.mode === 'dm' || this.aim; this.ffa = this.dm;
+  this.gg = S.mode === 'gg'; this.dm = S.mode === 'dm' || this.aim || this.gg; this.ffa = this.dm;
   this.FREEZE = this.dm ? 3 : (S.freezeTime || 6); this.ROUND_TIME = this.aim ? (S.aimTime || 60) : this.dm ? S.dmTime : (S.roundTime || 115);
   this.BOMB_TIME = S.c4Time || 40; ECON.start = S.startMoney || 800;
   document.body.classList.toggle('hudclassic', S.hudStyle === 'classic');

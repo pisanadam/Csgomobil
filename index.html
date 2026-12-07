@@ -258,6 +258,13 @@ input[type=range]{width:100%;accent-color:#e9a83a}
 .netRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid #3a5a44;border-radius:10px;background:#102016}
 .netRow small{color:#8ab;display:block}.netEmpty{color:#789;padding:10px}
 #settings,#help{z-index:30}
+#chatIn{position:absolute;left:12px;bottom:190px;width:min(360px,70vw);z-index:30;padding:8px 10px;border-radius:8px;border:1px solid #888;background:rgba(10,12,16,.85);color:#fff;font-size:14px;pointer-events:auto}
+#voxList{position:absolute;left:12px;top:240px;font-size:13px;color:#7f7;text-shadow:0 1px 2px #000;pointer-events:none}
+#ggInfo{position:absolute;left:50%;top:52px;transform:translateX(-50%);font-size:13px;color:#ffd23a;pointer-events:none}
+#kcBox{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:rgba(120,10,10,.75);color:#fff;padding:8px 14px;border-radius:8px;font-weight:700;font-size:14px;pointer-events:none;box-shadow:inset 0 0 0 2px #f55}
+#chatBtn,#vBtn{position:absolute;left:12px;pointer-events:auto;cursor:pointer;font-size:18px;padding:6px 10px}
+#chatBtn{top:290px}#vBtn{top:338px}#vBtn.on{background:#1f7a2f}
+body:not(.mobile) #chatBtn{display:none}
 </style>
 </head>
 <body>
@@ -283,6 +290,12 @@ input[type=range]{width:100%;accent-color:#e9a83a}
   <div id="crosshair"></div>
   <div id="micBtn" class="hudbox" style="position:absolute;left:12px;top:200px;pointer-events:auto;cursor:pointer;font-size:15px" title="Mikrofon aç/kapat (M)">🎤 Kapalı</div>
   <div id="pingBox" class="hudbox hidden" style="position:absolute;right:12px;top:6px;font-size:13px;pointer-events:none">📶 0 ms</div>
+  <input id="chatIn" class="hidden" maxlength="120" autocomplete="off">
+  <div id="voxList" class="hidden"></div>
+  <div id="ggInfo" class="hudbox hidden"></div>
+  <div id="kcBox" class="hidden"></div>
+  <div id="chatBtn" class="hudbox" title="Sohbet (Y: herkese, U: takıma)">💬</div>
+  <div id="vBtn" class="hudbox hidden" title="Bas-konuş (V)">🎙</div>
   <div id="micHud" class="hudbox hidden" style="position:absolute;left:50%;top:14%;transform:translateX(-50%);color:#f66">🎤 Sesin duyuluyor!</div>
   <div id="hitmarker"></div>
   <div id="dmgVignette"></div>
@@ -351,7 +364,7 @@ input[type=range]{width:100%;accent-color:#e9a83a}
     <div class="sub">4 Harita • 5v5 Bomba Kurma / İmha • Ölüm Kalım • Mobil & Masaüstü</div>
     <div class="menuGrid">
       <div class="field notAim" style="grid-column:1/-1"><label>Harita</label><div class="seg" data-set="map" data-opts='[["dust","🏜 Kum Vadisi"],["harbor","⚓ Liman"],["snow","❄ Karlı Üs"],["town","🏘 Eski Kasaba"],["random","🎲 Rastgele"]]'></div></div>
-      <div class="field" style="grid-column:1/-1"><label>Oyun Modu</label><div class="seg" data-set="mode" data-opts='[["comp","Rekabetçi (Bomba)"],["dm","Ölüm Kalım"],["aim","🎯 Nişan Antrenmanı"]]'></div></div>
+      <div class="field" style="grid-column:1/-1"><label>Oyun Modu</label><div class="seg" data-set="mode" data-opts='[["comp","Rekabetçi (Bomba)"],["dm","Ölüm Kalım"],["gg","🔫 Silah Yarışı"],["aim","🎯 Nişan Antrenmanı"]]'></div></div>
       <div class="field aimOnly hidden" style="grid-column:1/-1"><label>Antrenman Senaryosu</label><div class="seg" data-set="aimScenario" data-opts='[["grid","Grid Shot"],["flick","Flick"],["track","Tracking"],["strafe","Hareketli Manken"]]'></div>
         <div style="font-size:12px;color:var(--dim)">Grid Shot: 3 hedefi hızla vur • Flick: beliren hedefe dön • Tracking: hareketli hedefi takip et • Manken: kaçan oyuncuyu vur. Silahı oyun içinde satın alma menüsünden seçebilirsin; mermi sınırsız, rekorların kaydedilir.</div></div>
       <div class="field aimOnly hidden"><label>Süre</label><div class="seg" data-set="aimTime" data-opts='[[30,"30 sn"],[60,"60 sn"],[120,"2 dk"]]'></div></div>
@@ -469,6 +482,10 @@ input[type=range]{width:100%;accent-color:#e9a83a}
           <div class="field"><label>Mikrofon hassasiyeti <span class="val" data-val="micSens"></span></label><input type="range" min="0.1" max="1" step="0.05" data-set="micSens"></div>
           <div style="height:10px;background:#222;border-radius:5px;overflow:hidden"><div id="micBar" style="height:100%;width:0;background:#4c4;transition:width .08s"></div></div>
           <div id="micStat" style="font-size:12px;color:var(--dim)">Açınca tarayıcı mikrofon izni ister. Konuşur ya da gürültü yaparsan düşman botlar duyar ve sesin geldiği yere bakar/gider; ne kadar yüksek ve yakınsan o kadar kolay duyarlar. Ses sunucuya gitmez, sadece ses seviyesi ölçülür (kayıt yok). Hoparlörde oyun sesi mikrofona karışabilir, kulaklık önerilir.</div></div>
+        <div class="field" style="margin-top:8px"><label>🗣 Sesli sohbet (çok oyunculu)</label><div class="seg" data-set="voice" data-opts='[["ptt","Bas-konuş (V)"],["open","Açık mikrofon (V: sustur)"],["off","Kapalı"]]'></div>
+          <div class="field"><label>Arkadaş ses seviyesi <span class="val" data-val="voiceVol"></span></label><input type="range" min="0" max="1" step="0.05" data-set="voiceVol"></div>
+          <div style="font-size:12px;color:var(--dim)">Takım modlarında sesin sadece takım arkadaşlarına gider. Telefonda ekrandaki 🎙 düğmesine basılı tut. Yazılı sohbet: Y herkese, U takıma (telefonda 💬).</div></div>
+        <div class="field"><label>🎥 Ölüm kamerası</label><div class="seg" data-set="killcam" data-opts='[["on","Açık"],["off","Kapalı"]]'></div><div style="font-size:12px;color:var(--dim)">Öldüğünde seni öldürenin son 3 saniyesini onun gözünden izlersin (Boşluk ya da tıkla: geç).</div></div>
         <button class="btn sm" id="test3d" style="align-self:flex-start">▶ 3B ses testi</button>
         <div style="font-size:12px;color:var(--dim)">Kulaklıkla rakibin ayak sesinin hangi yönden (ön, arka, sağ, sol, yukarı, aşağı) geldiğini daha net duyarsın. Test: ayak sesi kafanın etrafında dönüyor — ön, sağ, arka, sol, yukarı, aşağı sırasıyla. Hoparlör kullanıyorsan Stereo seç.</div></div>
       <div class="field" style="grid-column:1/-1"><label>★ Raundun Oyuncusu Müziği</label>
@@ -626,6 +643,7 @@ input[type=range]{width:100%;accent-color:#e9a83a}
 <script src="js/trainer.js"></script>
 <script src="js/cheats.js"></script>
 <script src="js/inventory.js"></script>
+<script src="js/features.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -51,6 +51,8 @@ const Net = {
     const p = { id: ++this.idc, name: 'Arkadaş', pc: this.newPC(), r: null, u: null, ready: false, ent: null, joinCode: '', discId };
     p.r = p.pc.createDataChannel('r');
     p.u = p.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 });
+    for (let i = 0; i < 5; i++) p.pc.addTransceiver('audio', { direction: 'sendrecv' });   // sesli sohbet yuvaları
+    p.pc.ontrack = ev => this.onTrackHost(p, ev);
     p.r.onopen = () => { p.ready = true; this.onPeerOpen(p); };
     p.r.binaryType = 'arraybuffer';
     p.r.onmessage = ev => { p.lastRx = performance.now(); if (typeof ev.data === 'string') this.onMsgHost(p, JSON.parse(ev.data)); else this.onBin(ev.data, p); };
@@ -87,7 +89,7 @@ const Net = {
   // ---------- client ----------
   async join(offerCode, name) {
     if (this.role === 'host') throw new Error('Önce odanı kapat');
-    this.myName = name || 'Oyuncu'; this.role = 'client';
+    this.myName = String(name || 'Oyuncu').replace(/[<>&"']/g, '').slice(0, 14) || 'Oyuncu'; this.role = 'client';
     const d = await this.unpack(offerCode);
     if (d.type !== 'offer') throw new Error('Bu bir "davet" kodu değil');
     const pc = this.newPC(); const L = this.link = { pc, r: null, u: null, open: false };
@@ -104,7 +106,9 @@ const Net = {
       else if (st === 'disconnected' && L.open) L.dcT = setTimeout(() => { if (pc.connectionState !== 'connected') this.onHostGone(); }, 7000);
     };
     this.startBeat();
+    pc.ontrack = ev => this.onTrackClient(ev);
     await pc.setRemoteDescription(d);
+    pc.getTransceivers().forEach(t => { try { t.direction = 'sendrecv'; } catch (e) {} });
     await pc.setLocalDescription(await pc.createAnswer());
     await this.waitIce(pc);
     return await this.pack(pc.localDescription);
@@ -120,7 +124,7 @@ const Net = {
     for (const p of this.peers) { try { p.pc.close(); } catch (e) {} if (p.ent) p.ent.remote = null; }
     this.peers = [];
     if (this.link) { try { this.link.pc.close(); } catch (e) {} this.link = null; }
-    this.removeLimits(); this.stopBeat(); this.ackKey = null;
+    this.removeLimits(); this.stopBeat(); this.ackKey = null; Voice.stopAll();
     if (this.role === 'client') this.restoreS();
     this.role = null; this.started = false; this.pendingStart = null;
     this.paintMenu();
@@ -218,6 +222,7 @@ const Net = {
     if (this.role === 'host') for (const p of this.readyPeers()) if (p !== from) this.sendSongTo(p.r, rx.o, rec);   // diğer arkadaşlara ilet
   },
   afterStartMatch() {
+    if (S.voice === 'open') setTimeout(() => Voice.set(true), 500);
     this.started = true; this.cheatCatsActive = this.cheatCats(); this.setAllowed(this.cheatCatsActive); this.applyLimits();
     const ents = G.entities.map(e => ({ n: e.nid, name: e.isPlayer ? (this.hostName || 'Oda kurucu') : e.name, team: e.team, g: e.group, human: !!e.remote || e.isPlayer }));
     const cfg = { map: MAP.current, mode: S.mode, maxRounds: S.maxRounds, dmTime: S.dmTime, teamSize: S.teamSize, friendlyFire: !!S.friendlyFire, c4Time: S.c4Time, roundTime: S.roundTime, freezeTime: S.freezeTime, startMoney: S.startMoney, cheats: this.cheatCats() };
@@ -286,6 +291,19 @@ const Net = {
     img.src = url;
     if (this.role === 'host') for (const p of this.readyPeers()) if (p !== from) this.sendSkinTo(p.r, rx.o, rx.w, blob);
   },
+  // ---------- sesli sohbet yönlendirme ----------
+  onTrackHost(p, ev) { const i = p.pc.getTransceivers().indexOf(ev.transceiver); if (i === 0) { p.vtrack = ev.track; this.routeVoice(); } },
+  onTrackClient(ev) { if (!this.link) return; const i = this.link.pc.getTransceivers().indexOf(ev.transceiver); if (S.voice !== 'off') Voice.play('s' + i, ev.track); },
+  routeVoice() {
+    if (this.role !== 'host') return;
+    const peers = this.readyPeers().slice(0, 4), me = G.running ? G.player : null;
+    for (const p of peers) if (p.vtrack) { if (S.voice !== 'off' && Voice.allowed(p.ent, me)) Voice.play('p' + p.id, p.vtrack); else Voice.stop('p' + p.id); }
+    for (const q of peers) {
+      const tr = q.pc.getTransceivers(); if (tr.length < 5) continue;
+      tr[0].sender.replaceTrack(Voice.on && Voice.track && Voice.allowed(me, q.ent) ? Voice.track : null).catch(() => {});
+      peers.forEach((p, i) => { if (p !== q) tr[1 + i].sender.replaceTrack(p.vtrack && Voice.allowed(p.ent, q.ent) ? p.vtrack : null).catch(() => {}); });
+    }
+  },
   // mermi görselleri (iz, çarpma, kan): ateş eden cihaz diğerlerine bildirir
   fxOut(sh, k, p, n, mat, head) {
     const m = { t: 'fx', o: this.nid(sh), k, p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], n: n ? [+n.x.toFixed(2), +n.y.toFixed(2), +n.z.toFixed(2)] : null, m: mat, h: head ? 1 : 0 };
@@ -311,7 +329,9 @@ const Net = {
       case 'songe': this.songDone(p, m, p); break;
       case 'ping': this.send(p.r, { t: 'pong', ts: m.ts }); break;
       case 'pong': p.rtt = performance.now() - m.ts; break;
-      case 'hello': p.name = String(m.name || 'Arkadaş').slice(0, 14); this.send(p.r, { t: 'welcome', id: p.id }); this.lobbyBroadcast(); this.paintMenu(); break;
+      case 'chat': if (e) { const txt = String(m.txt || '').slice(0, 120); Chat.recv(e, txt, !!m.all); this.sendAll({ t: 'chat', n: e.nid, txt, all: !!m.all }, p); } break;
+      case 'vox': if (e) { Voice.setTalk(e.nid, !!m.on); this.sendAll({ t: 'vox', n: e.nid, on: !!m.on }, p); } break;
+      case 'hello': p.name = String(m.name || 'Arkadaş').replace(/[<>&"']/g, '').slice(0, 14); this.send(p.r, { t: 'welcome', id: p.id }); this.lobbyBroadcast(); this.paintMenu(); break;
       case 'st': if (e && G.running) this.applyRemoteState(e, m); break;
       case 'shot': if (e && e.alive && G.running) { const def = WEAPONS[m.w]; if (def) { e.lastShot = G.now; G.onShot(e, def); } } break;
       case 'hit': this.hostHit(p, m); break;
@@ -388,6 +408,10 @@ const Net = {
         p.inv[slot] = { def, mag: m.mag, reserve: m.reserve, sil: true, burst: false }; p.switchTo(slot, true); UI.toast(def.name + ' alındı', 1.2); Audio3.click(null, 1200);
       } break;
       case 'ping': this.toHost({ t: 'pong', ts: m.ts }); break;
+      case 'chat': Chat.recv(this.byNid(m.n), m.txt, !!m.all); break;
+      case 'vox': Voice.setTalk(m.n, !!m.on); break;
+      case 'gg': if (G.player) { const p = G.player; p.ggLevel = m.lv; if (p.alive) GG.give(p); if (m.msg) UI.toast(m.msg, 2, 'warn'); else { Audio3.ui(1500); UI.toast(`⬆ Seviye ${m.lv + 1}/${GG.LADDER.length}: ${WEAPONS[GG.wid(p)].name}`, 1.6, 'money'); } } break;
+      case 'ggwin': { const R = G.round; R.phase = 'end'; R.timer = G.END_TIME; const mine = m.n === this.myNid; UI.message(`<span style="color:${mine ? 'var(--ok)' : 'var(--accent)'}">${mine ? 'SEN' : String(m.name).replace(/[<>&"']/g, '')} SİLAH YARIŞINI KAZANDI!</span>`, 5, 'Son silah: bıçak'); Audio3.roundEnd(mine); break; }
       case 'pong': this.rtt = performance.now() - m.ts; break;
       case 'songh': this.songHeader(this.link, m); break;
       case 'songe': this.songDone(this.link, m, null); break;
@@ -422,6 +446,7 @@ const Net = {
     G.sideOfGroup = m.sog; G.score = [0, 0]; G.lossStreak = { T: 0, CT: 0 };
     G.dm = m.dm; G.ffa = m.dm; G.FREEZE = m.FREEZE; G.ROUND_TIME = m.ROUND_TIME; G.BOMB_TIME = m.BOMB_TIME; ECON.start = m.start;
     document.body.classList.toggle('hudclassic', S.hudStyle === 'classic');
+    G.gg = m.cfg.mode === 'gg'; if (S.voice === 'open') setTimeout(() => Voice.set(true), 500);
     this.myNid = m.me; this.cheatCatsActive = chs; this.setAllowed(chs); this.applyLimits();
     for (const d of m.ents) {
       const mine = d.n === m.me;
@@ -896,7 +921,7 @@ Net.disc = {
       if (m.k === 'join' && Net.role === 'host' && !Net.started && Net.peers.length < 4) {          // ev sahibi: davet üret ve gönder
         const old = Net.peers.find(x => x.discId === m.id);
         if (old) { if (!old.ready && old.joinCode) this.pub({ k: 'offer', to: m.id, id: this.id, code: old.joinCode }, via); return; }   // tekrar gelen istek
-        const p = await Net.hostInvite(m.id); p.name = String(m.name || 'Arkadaş').slice(0, 14);
+        const p = await Net.hostInvite(m.id); p.name = String(m.name || 'Arkadaş').replace(/[<>&"']/g, '').slice(0, 14);
         this.pub({ k: 'offer', to: m.id, id: this.id, code: p.joinCode }, via);
       } else if (m.k === 'offer' && (this.wantHost === m.id || this.wantHost === '*') && Net.role !== 'host' && !Net.link) {
         this.wantHost = m.id;                // katılan: cevap üret ve gönder

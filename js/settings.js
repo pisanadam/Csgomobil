@@ -53,6 +53,7 @@ const DEFAULT_SETTINGS = {
   micMode: 'off', micSens: 0.5,   // mikrofon: botlar sesini duyar
   netCheats: 'off', netCheatCats: ['aim', 'esp', 'move', 'weapon'],   // hileli oda (herkes onaylar)
   netMode: 'coop', netBots: true,   // çok oyunculu parti modu: coop | teams | duel | ffa
+  voice: 'ptt', voiceVol: 1, killcam: 'on',   // sesli sohbet, ölüm kamerası
   autoRes: true,         // kare hızı düşerse çözünürlüğü kendiliğinden azalt
   audio3d: 'hrtf',       // ses konumu: 'hrtf' (3B kulaklık) | 'stereo' (hoparlör)
   texStyle: 'retro',     // 'retro' (eski okul, piksel) veya 'modern'
