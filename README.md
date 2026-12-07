@@ -40,3 +40,4 @@ WASD hareket, fare nişan/ateş, sağ tık dürbün, Boşluk zıpla, Ctrl/C eği
 - Çok oyunculu: ara değerleme (akıcı hareket), nabız/ping göstergesi, bağlantı kopma algılama, TURN yedeği.
 - Silah Yarışı modu (14 silahlık merdiven, son silah bıçak), ölüm kamerası, yazılı sohbet (Y/U), sesli sohbet (bas-konuş V, takım içi).
 - Yetkili (oda yöneticisi) sistemi: herkesin gördüğü 🛡 rozeti, F3 paneli — oyuncu atma, susturma, raundu yeniden başlatma, canlı bot zorluğu (hile değil, oda yönetimi).
+- Rütbe sistemi: 18 rütbe (Gümüş I → Küresel Elit), gizli puan (Elo), 3 sıralama maçı, profil istatistikleri, maç sonu puan değişimi, çok oyunculuda arkadaşların rütbesi.
