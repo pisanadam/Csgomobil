@@ -296,6 +296,7 @@ body:not(.mobile) #chatBtn{display:none}
   <div id="kcBox" class="hidden"></div>
   <div id="chatBtn" class="hudbox" title="Sohbet (Y: herkese, U: takıma)">💬</div>
   <div id="vBtn" class="hudbox hidden" title="Bas-konuş (V)">🎙</div>
+  <div id="adminBtn" class="hudbox hidden" title="Yetkili paneli (F3)">🛡</div>
   <div id="micHud" class="hudbox hidden" style="position:absolute;left:50%;top:14%;transform:translateX(-50%);color:#f66">🎤 Sesin duyuluyor!</div>
   <div id="hitmarker"></div>
   <div id="dmgVignette"></div>
@@ -407,6 +408,9 @@ body:not(.mobile) #chatBtn{display:none}
     <div class="field"><label>🧪 Hileli oda (herkesin haberi ve onayı olur)</label><div class="seg" data-set="netCheats" data-opts='[["off","Kapalı (varsayılan)"],["on","Hileye izin ver"]]'></div>
       <div id="netCheatCats" style="display:flex;flex-wrap:wrap;gap:10px;font-size:13px"><label><input type="checkbox" data-cat="aim"> Nişan (aimbot/trigger)</label><label><input type="checkbox" data-cat="esp"> Görsel (ESP/wallhack/radar)</label><label><input type="checkbox" data-cat="move"> Oyuncu (hız/ölümsüzlük/spinbot/3. şahıs)</label><label><input type="checkbox" data-cat="weapon"> Silah (geri tepme/dağılma/mermi)</label></div>
       <div style="font-size:12px;color:var(--dim)">Açarsan odaya katılan herkes uyarıyı görür ve onaylamazsa odadan ayrılır. Maçta herkesin ekranında "🧪 Hileli oda" yazar. Kapalıyken çok oyunculuda hile tamamen kilitlidir.</div></div>
+    <div class="field"><label>🛡 Yetkili (oda yöneticisi)</label>
+      <div style="font-size:12px;color:var(--dim)">Oda kuran kişi yetkilidir; herkes 🛡 rozetinden görür. Maçta <b>F3</b> (telefonda ekrandaki 🛡) ile panel açılır: oyuncu atma, susturma, raundu yeniden başlatma, canlı bot zorluğu. Hile değildir, gizli avantaj yoktur.</div>
+      <div class="row" style="margin-top:4px"><button class="btn sm" id="admExport">Yetkili anahtarı oluştur/indir</button><label class="btn sm" style="cursor:pointer">Anahtar yükle<input type="file" id="admImport" accept="application/json" style="display:none"></label><span id="admKeyName" style="font-size:12px;color:var(--dim)"></span></div></div>
     <div id="netState" style="margin:8px 0;font-weight:bold">Bağlı değilsin</div>
     <div class="row" style="margin-bottom:6px"><button class="btn pri" id="netHost">🏠 Oda kur</button><button class="btn sm" id="netRescan">↻ Yenile</button><button class="btn" id="netLeave" style="background:#3a1f22;border-color:#a33">Odayı kapat / Ayrıl</button></div>
     <div id="netCodeBox" class="hidden" style="text-align:center;margin:8px 0;padding:12px;border:2px solid #3a9a5a;border-radius:12px;background:#102016"><small>ODA KODU — arkadaşların bu 6 haneyi girsin</small><div id="netCode" style="font-size:42px;font-weight:bold;letter-spacing:6px;color:#7f7">--- ---</div></div>
@@ -4368,7 +4372,8 @@ G.makeModel = function (e) {
   if ((e.human || e.remote) && !e.isPlayer) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
     x.font = 'bold 34px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.lineWidth = 7; x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText(e.name, 128, 32); x.fillStyle = '#fff'; x.fillText(e.name, 128, 32);
+    const lbl = (e.admin ? '\uD83D\uDEE1 ' : '') + e.name;
+    x.lineWidth = 7; x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText(lbl, 128, 32); x.fillStyle = e.admin ? '#ffe08a' : '#fff'; x.fillText(lbl, 128, 32);
     const tex = new THREE.CanvasTexture(cv);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false }));
     sp.scale.set(1.5, 0.375, 1); sp.position.set(0, 2.2, 0); sp.renderOrder = 10;
@@ -5706,6 +5711,7 @@ const Input = {
       if (!document.getElementById('pause').classList.contains('hidden')) { if (!document.getElementById('settings').classList.contains('hidden')) UI.closeSettings(); else UI.pause(false); return; }
       if (UI.buyOpen) UI.toggleBuy(false); UI.toggleRadio(false); return;
     }
+    if (k === 'F3' && down && !e.repeat) { e.preventDefault(); Admin.toggle(); return; }
     if (k === 'KeyV' && !e.repeat) Voice.key(down);   // sesli sohbet: bas-konuş
     if (down && (k === 'KeyY' || k === 'KeyU') && !e.repeat) { e.preventDefault(); Chat.open(k === 'KeyY'); return; }
     if (down && UI.radioOpen && /^Digit[1-6]$/.test(k)) { G.radio(parseInt(k.slice(5))); UI.toggleRadio(false); return; }
@@ -6400,7 +6406,7 @@ const Net = {
     for (const p of this.peers) { try { p.pc.close(); } catch (e) {} if (p.ent) p.ent.remote = null; }
     this.peers = [];
     if (this.link) { try { this.link.pc.close(); } catch (e) {} this.link = null; }
-    this.removeLimits(); this.stopBeat(); this.ackKey = null; Voice.stopAll();
+    this.removeLimits(); this.stopBeat(); this.ackKey = null; Voice.stopAll(); this.muted = new Set(); this.iMuted = false;
     if (this.role === 'client') this.restoreS();
     this.role = null; this.started = false; this.pendingStart = null;
     this.paintMenu();
@@ -6498,9 +6504,10 @@ const Net = {
     if (this.role === 'host') for (const p of this.readyPeers()) if (p !== from) this.sendSongTo(p.r, rx.o, rec);   // diğer arkadaşlara ilet
   },
   afterStartMatch() {
+    if (G.player) G.player.admin = true;
     if (S.voice === 'open') setTimeout(() => Voice.set(true), 500);
     this.started = true; this.cheatCatsActive = this.cheatCats(); this.setAllowed(this.cheatCatsActive); this.applyLimits();
-    const ents = G.entities.map(e => ({ n: e.nid, name: e.isPlayer ? (this.hostName || 'Oda kurucu') : e.name, team: e.team, g: e.group, human: !!e.remote || e.isPlayer }));
+    const ents = G.entities.map(e => ({ n: e.nid, name: e.isPlayer ? (this.hostName || 'Oda kurucu') : e.name, team: e.team, g: e.group, human: !!e.remote || e.isPlayer, adm: e.isPlayer }));
     const cfg = { map: MAP.current, mode: S.mode, maxRounds: S.maxRounds, dmTime: S.dmTime, teamSize: S.teamSize, friendlyFire: !!S.friendlyFire, c4Time: S.c4Time, roundTime: S.roundTime, freezeTime: S.freezeTime, startMoney: S.startMoney, cheats: this.cheatCats() };
     for (const p of this.readyPeers()) {
       this.send(p.r, { t: 'start', cfg, ents, me: p.ent.nid, sog: G.sideOfGroup, dm: G.dm, FREEZE: G.FREEZE, ROUND_TIME: G.ROUND_TIME, BOMB_TIME: G.BOMB_TIME, start: ECON.start });
@@ -6573,11 +6580,11 @@ const Net = {
   routeVoice() {
     if (this.role !== 'host') return;
     const peers = this.readyPeers().slice(0, 4), me = G.running ? G.player : null;
-    for (const p of peers) if (p.vtrack) { if (S.voice !== 'off' && Voice.allowed(p.ent, me)) Voice.play('p' + p.id, p.vtrack); else Voice.stop('p' + p.id); }
+    for (const p of peers) if (p.vtrack) { if (S.voice !== 'off' && Voice.allowed(p.ent, me) && !this.muted.has(Net.nid(p.ent))) Voice.play('p' + p.id, p.vtrack); else Voice.stop('p' + p.id); }
     for (const q of peers) {
       const tr = q.pc.getTransceivers(); if (tr.length < 5) continue;
       tr[0].sender.replaceTrack(Voice.on && Voice.track && Voice.allowed(me, q.ent) ? Voice.track : null).catch(() => {});
-      peers.forEach((p, i) => { if (p !== q) tr[1 + i].sender.replaceTrack(p.vtrack && Voice.allowed(p.ent, q.ent) ? p.vtrack : null).catch(() => {}); });
+      peers.forEach((p, i) => { if (p !== q) tr[1 + i].sender.replaceTrack(p.vtrack && Voice.allowed(p.ent, q.ent) && !this.muted.has(Net.nid(p.ent)) ? p.vtrack : null).catch(() => {}); });
     }
   },
   // mermi görselleri (iz, çarpma, kan): ateş eden cihaz diğerlerine bildirir
@@ -6605,8 +6612,8 @@ const Net = {
       case 'songe': this.songDone(p, m, p); break;
       case 'ping': this.send(p.r, { t: 'pong', ts: m.ts }); break;
       case 'pong': p.rtt = performance.now() - m.ts; break;
-      case 'chat': if (e) { const txt = String(m.txt || '').slice(0, 120); Chat.recv(e, txt, !!m.all); this.sendAll({ t: 'chat', n: e.nid, txt, all: !!m.all }, p); } break;
-      case 'vox': if (e) { Voice.setTalk(e.nid, !!m.on); this.sendAll({ t: 'vox', n: e.nid, on: !!m.on }, p); } break;
+      case 'chat': if (e && !this.muted.has(e.nid)) { const txt = String(m.txt || '').slice(0, 120); Chat.recv(e, txt, !!m.all); this.sendAll({ t: 'chat', n: e.nid, txt, all: !!m.all }, p); } break;
+      case 'vox': if (e && !this.muted.has(e.nid)) { Voice.setTalk(e.nid, !!m.on); this.sendAll({ t: 'vox', n: e.nid, on: !!m.on }, p); } break;
       case 'hello': p.name = String(m.name || 'Arkadaş').replace(/[<>&"']/g, '').slice(0, 14); this.send(p.r, { t: 'welcome', id: p.id }); this.lobbyBroadcast(); this.paintMenu(); break;
       case 'st': if (e && G.running) this.applyRemoteState(e, m); break;
       case 'shot': if (e && e.alive && G.running) { const def = WEAPONS[m.w]; if (def) { e.lastShot = G.now; G.onShot(e, def); } } break;
@@ -6685,6 +6692,10 @@ const Net = {
       } break;
       case 'ping': this.toHost({ t: 'pong', ts: m.ts }); break;
       case 'chat': Chat.recv(this.byNid(m.n), m.txt, !!m.all); break;
+      case 'sys': UI.toast('🛡 ' + String(m.txt || '').slice(0, 80), 3); break;
+      case 'kicked': { this.kicked = true; const was = G.running; this.leave(); if (was) UI.quit(); alert(String(m.reason || 'Yetkili seni odadan çıkardı')); break; }
+      case 'muted': { this.iMuted = !!m.on; UI.toast(m.on ? '🔇 Yetkili seni susturdu' : '🔊 Susturman kaldırıldı', 2.5); if (m.on && typeof Voice !== 'undefined') Voice.set(false); break; }
+      case 'mute': { m.on ? this.muted.add(m.nid) : this.muted.delete(m.nid); break; }
       case 'vox': Voice.setTalk(m.n, !!m.on); break;
       case 'gg': if (G.player) { const p = G.player; p.ggLevel = m.lv; if (p.alive) GG.give(p); if (m.msg) UI.toast(m.msg, 2, 'warn'); else { Audio3.ui(1500); UI.toast(`⬆ Seviye ${m.lv + 1}/${GG.LADDER.length}: ${WEAPONS[GG.wid(p)].name}`, 1.6, 'money'); } } break;
       case 'ggwin': { const R = G.round; R.phase = 'end'; R.timer = G.END_TIME; const mine = m.n === this.myNid; UI.message(`<span style="color:${mine ? 'var(--ok)' : 'var(--accent)'}">${mine ? 'SEN' : String(m.name).replace(/[<>&"']/g, '')} SİLAH YARIŞINI KAZANDI!</span>`, 5, 'Son silah: bıçak'); Audio3.roundEnd(mine); break; }
@@ -6726,7 +6737,7 @@ const Net = {
     this.myNid = m.me; this.cheatCatsActive = chs; this.setAllowed(chs); this.applyLimits();
     for (const d of m.ents) {
       const mine = d.n === m.me;
-      const e = new Entity(mine ? this.myName : d.name, d.team, mine); e.group = d.g; e.nid = d.n; e.human = d.human;
+      const e = new Entity(mine ? this.myName : d.name, d.team, mine); e.group = d.g; e.nid = d.n; e.human = d.human; e.admin = !!d.adm;
       G.entities.push(e); if (mine) G.player = e;
     }
     for (const e of G.entities) G.makeModel(e);
@@ -6861,7 +6872,7 @@ const Net = {
     }
   },
   // ---------- bağlantı sağlığı: nabız (ping/pong), gecikme, zaman aşımı ----------
-  rtt: 0, beatT: null, seq: 0, lastQ: 0,
+  rtt: 0, beatT: null, seq: 0, lastQ: 0, muted: new Set(),
   startBeat() {
     if (this.beatT) return;
     this.beatT = setInterval(() => {
@@ -8970,6 +8981,7 @@ const Chat = {
   send(txt) {
     txt = String(txt || '').trim().slice(0, 120); if (!txt || !G.player) return;
     const now = performance.now(); if (now - this.last < 700) return; this.last = now;
+    if (Net.iMuted) { UI.toast('🔇 Susturuldun, mesaj gönderilemez', 2); return; }
     const all = this.all || G.ffa;
     UI.chat(G.player, txt, all);
     if (Net.role === 'host' && Net.started) Net.sendAll({ t: 'chat', n: Net.nid(G.player), txt, all });
@@ -9010,7 +9022,7 @@ const Voice = {
     if (Net.role === 'host') { Net.sendAll({ t: 'vox', n: me, on: this.on }); this.setTalk(me, this.on); }
     else if (Net.role === 'client') { Net.toHost({ t: 'vox', on: this.on }); this.setTalk(me, this.on); }
   },
-  key(down) { if (S.voice === 'open') { if (down) this.set(!this.on); } else this.set(down); },
+  key(down) { if (Net.iMuted) return; if (S.voice === 'open') { if (down) this.set(!this.on); } else this.set(down); },
   play(key, track) {
     let el = this.els.get(key);
     if (!el) { el = new Audio(); el.autoplay = true; this.els.set(key, el); }
@@ -9148,6 +9160,138 @@ const Killcam = {
 
 </script>
 <script>
+// Yetkili (oda yöneticisi) sistemi — HERKESİN GÖRDÜĞÜ, adil yönetim araçları.
+// Oda kurucu maçı zaten yönettiği için doğal yetkilidir. Yetkiler: oyuncu atma, susturma,
+// raundu yeniden başlatma, canlı bot zorluğu. Gizli avantaj / hile YOKTUR; herkes yetkiliyi rozetinden görür.
+'use strict';
+const Admin = {
+  esc: t => String(t).replace(/[<>&"']/g, ''),
+  isAdmin() { return Net.role === 'host'; },           // oda kurucu = yetkili
+  // yetkili kimliği: isteğe bağlı anahtar dosyası (sadece adı doğrular, ayrıcalık vermez)
+  loadKey() { try { return JSON.parse(localStorage.getItem('taktikops_adminkey') || 'null'); } catch (e) { return null; } },
+  saveKey(k) { try { localStorage.setItem('taktikops_adminkey', JSON.stringify(k)); } catch (e) {} },
+  makeKey() {
+    const k = { id: 'adm_' + Math.random().toString(36).slice(2, 12), name: (Net.disc && Net.disc.myName && Net.disc.myName()) || 'Yetkili', created: Date.now() };
+    this.saveKey(k); return k;
+  },
+  exportKey() {
+    const k = this.loadKey() || this.makeKey();
+    const blob = new Blob([JSON.stringify(k, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'taktikops-yetkili-anahtari.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  importKey(file) {
+    const r = new FileReader();
+    r.onload = () => { try { const k = JSON.parse(r.result); if (k && k.id) { this.saveKey(k); UI.toast('🛡 Yetkili anahtarı yüklendi: ' + this.esc(k.name), 3); this.paint(); } } catch (e) { UI.toast('Anahtar dosyası okunamadı', 2.5); } };
+    r.readAsText(file);
+  },
+  // ---------- oyuncu listesi (yalnız gerçek oyuncular) ----------
+  players() {
+    const list = [];
+    if (G.player) list.push({ ent: G.player, me: true, peer: null, nid: Net.nid(G.player) });
+    for (const p of Net.readyPeers()) if (p.ent) list.push({ ent: p.ent, peer: p, nid: Net.nid(p.ent) });
+    return list;
+  },
+  isMuted(nid) { return Net.muted && Net.muted.has(nid); },
+  // ---------- yetkili eylemleri (yalnız host) ----------
+  kick(peer) {
+    if (Net.role !== 'host' || !peer) return;
+    const nm = peer.name;
+    try { Net.send(peer.r, { t: 'kicked', reason: 'Yetkili seni odadan çıkardı' }); } catch (e) {}
+    setTimeout(() => Net.onPeerGone(peer), 250);
+    Net.sendAll({ t: 'sys', txt: this.esc(nm) + ' yetkili tarafından atıldı' }, peer);
+    UI.toast('🛡 ' + this.esc(nm) + ' atıldı', 2.5); this.paint();
+  },
+  mute(nid, on) {
+    if (Net.role !== 'host') return;
+    Net.muted = Net.muted || new Set();
+    if (on) Net.muted.add(nid); else Net.muted.delete(nid);
+    const e = Net.byNid(nid), nm = e ? this.esc(e.name) : '';
+    Net.routeVoice && Net.routeVoice();
+    const peer = Net.readyPeers().find(p => p.ent && Net.nid(p.ent) === nid);
+    if (peer) Net.send(peer.r, { t: 'muted', on });
+    Net.sendAll({ t: 'mute', nid, on });
+    UI.toast('🛡 ' + nm + (on ? ' susturuldu' : ' susturması kaldırıldı'), 2); this.paint();
+  },
+  restartRound() {
+    if (Net.role !== 'host' || !G.running) return;
+    UI.toast('🛡 Yetkili raundu yeniden başlattı', 2.5);
+    Net.sendAll && Net.sendAll({ t: 'sys', txt: 'Yetkili raundu yeniden başlattı' });
+    G.startRound();
+  },
+  setDiff(v) {
+    if (Net.role !== 'host') return;
+    S.botDifficulty = v; S.botDiffAlly = v; Settings.save();
+    UI.toast('🛡 Bot zorluğu: ' + (['Kolay', 'Kolay+', 'Normal', 'Normal+', 'Zor', 'Zor+', 'Uzman'][[0, 0.5, 1, 1.5, 2, 2.5, 3].indexOf(v)] || v), 2);
+    Net.sendAll && Net.sendAll({ t: 'sys', txt: 'Yetkili bot zorluğunu değiştirdi' });
+    this.paint();
+  },
+  // ---------- panel ----------
+  toggle() {
+    const box = document.getElementById('adminPanel'); if (!box) return;
+    if (!box.classList.contains('hidden')) return this.close();
+    if (!this.isAdmin()) { UI.toast('Yetkili paneli sadece oda kurucuda', 2); return; }
+    box.classList.remove('hidden'); UI.netPaused = true; if (document.exitPointerLock) document.exitPointerLock();
+    this.paint();
+  },
+  close() { const box = document.getElementById('adminPanel'); if (box) box.classList.add('hidden'); if (Net.role && Net.started && G.running) { UI.netPaused = false; if (!Input.isMobile) Input.lockPointer(); } },
+  paint() {
+    const box = document.getElementById('adminBody'); if (!box || document.getElementById('adminPanel').classList.contains('hidden')) return;
+    const diffs = [[0, 'Kolay'], [0.5, 'Kolay+'], [1, 'Normal'], [1.5, 'Normal+'], [2, 'Zor'], [2.5, 'Zor+'], [3, 'Uzman']];
+    let h = '<div class="aSec"><b>Oyuncular</b>';
+    for (const pl of this.players()) {
+      const nm = this.esc(pl.ent.name) + (pl.me ? ' (sen • 🛡 Yetkili)' : '');
+      const mu = this.isMuted(pl.nid);
+      h += `<div class="aRow"><span>${nm}${mu ? ' 🔇' : ''}</span><span>${pl.me ? '' : `<button class="btn sm" data-mute="${pl.nid}">${mu ? 'Susturmayı kaldır' : 'Sustur'}</button><button class="btn sm" data-kick="${pl.peer ? 1 : 0}" data-kp="${pl.nid}" style="background:#3a1f22;border-color:#a33">At</button>`}</span></div>`;
+    }
+    h += '</div><div class="aSec"><b>Maç</b><div class="aRow"><span>Raundu yeniden başlat</span><button class="btn sm" id="aRestart">Yeniden başlat</button></div>';
+    h += `<div class="aRow"><span>Bot zorluğu</span><select id="aDiff">${diffs.map(([v, n]) => `<option value="${v}" ${S.botDifficulty == v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>`;
+    box.innerHTML = h;
+    box.querySelectorAll('[data-mute]').forEach(b => b.onclick = () => this.mute(+b.dataset.mute, !this.isMuted(+b.dataset.mute)));
+    box.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => { const peer = Net.readyPeers().find(p => p.ent && Net.nid(p.ent) === +b.dataset.kp); if (peer && confirm('Bu oyuncu atılsın mı?')) this.kick(peer); });
+    const rb = box.querySelector('#aRestart'); if (rb) rb.onclick = () => this.restartRound();
+    const ds = box.querySelector('#aDiff'); if (ds) ds.onchange = () => this.setDiff(parseFloat(ds.value));
+  },
+  init() {
+    const st = document.createElement('style'); st.textContent = `
+#adminPanel{position:fixed;inset:0;z-index:58;background:rgba(5,7,10,.9);display:flex;align-items:center;justify-content:center}
+#adminPanel .box{background:#141821;border:2px solid #e4ae39;border-radius:12px;padding:14px;width:min(520px,94vw);max-height:86vh;overflow:auto}
+#adminPanel .aSec{margin:10px 0}#adminPanel .aSec>b{color:#e4ae39;display:block;margin-bottom:6px}
+#adminPanel .aRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #222}
+#adminPanel select{background:#222a35;color:#fff;border:1px solid #445;border-radius:6px;padding:4px}
+#adminBtn{position:absolute;right:12px;top:40px;pointer-events:auto;cursor:pointer;font-size:16px;padding:5px 9px}
+.admBadge{color:#e4ae39;font-weight:700}`;
+    document.head.appendChild(st);
+    const box = document.createElement('div'); box.id = 'adminPanel'; box.className = 'hidden';
+    box.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:20px;color:#e4ae39">🛡 YETKİLİ PANELİ</b><button class="btn sm" id="adminClose">Kapat ✓</button></div><div style="font-size:12px;color:var(--dim);margin-bottom:6px">Oda kurucu = yetkili. Tüm oyuncular yetkiliyi 🛡 rozetinden görür. Araçlar oyun yönetimi içindir, hile değildir.</div><div id="adminBody"></div></div>`;
+    document.body.appendChild(box);
+    box.querySelector('#adminClose').onclick = () => this.close();
+    const hud = document.getElementById('adminBtn'); if (hud) hud.onclick = () => this.toggle();
+    // ayarlardaki anahtar düğmeleri
+    const ex = document.getElementById('admExport'); if (ex) ex.onclick = () => this.exportKey();
+    const im = document.getElementById('admImport'); if (im) im.onchange = e => { if (e.target.files[0]) this.importKey(e.target.files[0]); e.target.value = ''; };
+    this.refreshKeyUI();
+  },
+  refreshKeyUI() { const el = document.getElementById('admKeyName'); if (el) { const k = this.loadKey(); el.textContent = k ? ('Anahtar: ' + this.esc(k.name)) : 'Anahtar yok'; } },
+  hudBtn() { const b = document.getElementById('adminBtn'); if (b) b.classList.toggle('hidden', !(this.isAdmin() && G.running)); },
+};
+
+// rozet: gerçek oyuncu modellerinin üstünde "🛡" ekle + killfeed/sohbet
+(function () {
+  const wrap = (o, k, fn) => { const orig = o[k]; o[k] = function () { return fn.call(this, orig, arguments); }; };
+  wrap(UI, 'update', function (orig, a) { const r = orig.apply(this, a); Admin.hudBtn(); return r; });
+  // host etiketini yetkili olarak işaretle (ad etiketine 🛡)
+  wrap(G, 'makeModel', function (orig, a) {
+    const r = orig.apply(this, a); const e = a[0];
+    if (e.model && e.model.label && (e.isPlayer ? Net.role === 'host' : (e.remote && false))) {
+      // host kendi oyuncusu: etikete rozet
+    }
+    return r;
+  });
+})();
+
+</script>
+<script>
 // Başlatıcı & ana döngü
 'use strict';
 (function () {
@@ -9156,7 +9300,7 @@ const Killcam = {
   UI.init();
   Cheats.init();
   document.getElementById('test3d').onclick = () => { Audio3.init(); Audio3.test3d(); };
-  Mic.init(); Net.bindUI(); Inv.init(); Chat.bind(); Voice.bind();
+  Mic.init(); Net.bindUI(); Inv.init(); Chat.bind(); Voice.bind(); Admin.init();
   Skins.loadAll(); Music.bind(); Music.init(); BotSongs.bind(); BotSongs.init().then(() => Catalog.render()); Catalog.bind(); Music.fillAceSel();
   UI.applySettings();
   let last = performance.now(), fpsAcc = 0, fpsN = 0, arT = 0, arN = 0, arCool = 3;

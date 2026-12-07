@@ -143,7 +143,8 @@ G.makeModel = function (e) {
   if ((e.human || e.remote) && !e.isPlayer) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
     x.font = 'bold 34px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.lineWidth = 7; x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText(e.name, 128, 32); x.fillStyle = '#fff'; x.fillText(e.name, 128, 32);
+    const lbl = (e.admin ? '\uD83D\uDEE1 ' : '') + e.name;
+    x.lineWidth = 7; x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText(lbl, 128, 32); x.fillStyle = e.admin ? '#ffe08a' : '#fff'; x.fillText(lbl, 128, 32);
     const tex = new THREE.CanvasTexture(cv);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false }));
     sp.scale.set(1.5, 0.375, 1); sp.position.set(0, 2.2, 0); sp.renderOrder = 10;

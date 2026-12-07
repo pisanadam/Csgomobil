@@ -17,6 +17,7 @@ const Chat = {
   send(txt) {
     txt = String(txt || '').trim().slice(0, 120); if (!txt || !G.player) return;
     const now = performance.now(); if (now - this.last < 700) return; this.last = now;
+    if (Net.iMuted) { UI.toast('🔇 Susturuldun, mesaj gönderilemez', 2); return; }
     const all = this.all || G.ffa;
     UI.chat(G.player, txt, all);
     if (Net.role === 'host' && Net.started) Net.sendAll({ t: 'chat', n: Net.nid(G.player), txt, all });
@@ -57,7 +58,7 @@ const Voice = {
     if (Net.role === 'host') { Net.sendAll({ t: 'vox', n: me, on: this.on }); this.setTalk(me, this.on); }
     else if (Net.role === 'client') { Net.toHost({ t: 'vox', on: this.on }); this.setTalk(me, this.on); }
   },
-  key(down) { if (S.voice === 'open') { if (down) this.set(!this.on); } else this.set(down); },
+  key(down) { if (Net.iMuted) return; if (S.voice === 'open') { if (down) this.set(!this.on); } else this.set(down); },
   play(key, track) {
     let el = this.els.get(key);
     if (!el) { el = new Audio(); el.autoplay = true; this.els.set(key, el); }

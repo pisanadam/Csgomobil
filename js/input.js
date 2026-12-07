@@ -165,6 +165,7 @@ const Input = {
       if (!document.getElementById('pause').classList.contains('hidden')) { if (!document.getElementById('settings').classList.contains('hidden')) UI.closeSettings(); else UI.pause(false); return; }
       if (UI.buyOpen) UI.toggleBuy(false); UI.toggleRadio(false); return;
     }
+    if (k === 'F3' && down && !e.repeat) { e.preventDefault(); Admin.toggle(); return; }
     if (k === 'KeyV' && !e.repeat) Voice.key(down);   // sesli sohbet: bas-konuş
     if (down && (k === 'KeyY' || k === 'KeyU') && !e.repeat) { e.preventDefault(); Chat.open(k === 'KeyY'); return; }
     if (down && UI.radioOpen && /^Digit[1-6]$/.test(k)) { G.radio(parseInt(k.slice(5))); UI.toggleRadio(false); return; }
