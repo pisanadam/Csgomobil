@@ -651,7 +651,7 @@ const Mic = {
     this.sync();
     if (G.running && typeof UI !== 'undefined' && UI.toast) UI.toast(S.micMode === 'on' ? '🎤 Mikrofon açık' : '🎤 Mikrofon kapalı');
   },
-  paint() { const b = document.getElementById('micBtn'); if (!b) return; const on = S.micMode === 'on'; b.textContent = on ? '🎤 Açık (M)' : '🎤 Kapalı (M)'; b.style.color = on ? '#6f6' : '#aaa'; },
+  paint() { const b = document.getElementById('micBtn'); if (!b) return; const on = S.micMode === 'on'; b.textContent = Input.isMobile ? (on ? '🎤 Açık' : '🎤') : (on ? '🎤 Açık (M)' : '🎤 Kapalı (M)'); b.style.color = on ? '#6f6' : '#aaa'; },
   init() {
     document.querySelectorAll('[data-set="micMode"] button, [data-set="micMode"] .opt').forEach(b => b.addEventListener('click', () => setTimeout(() => this.sync(), 0)));
     const seg = document.querySelector('[data-set="micMode"]'); if (seg) seg.addEventListener('click', () => setTimeout(() => this.sync(), 0));

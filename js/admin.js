@@ -97,7 +97,7 @@ const Admin = {
 #adminPanel .aSec{margin:10px 0}#adminPanel .aSec>b{color:#e4ae39;display:block;margin-bottom:6px}
 #adminPanel .aRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #222}
 #adminPanel select{background:#222a35;color:#fff;border:1px solid #445;border-radius:6px;padding:4px}
-#adminBtn{position:absolute;right:12px;top:40px;pointer-events:auto;cursor:pointer;font-size:16px;padding:5px 9px}
+#adminBtn{position:absolute;pointer-events:auto;cursor:pointer;font-size:16px;padding:5px 9px}
 .admBadge{color:#e4ae39;font-weight:700}`;
     document.head.appendChild(st);
     const box = document.createElement('div'); box.id = 'adminPanel'; box.className = 'hidden';

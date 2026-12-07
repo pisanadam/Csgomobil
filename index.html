@@ -265,6 +265,14 @@ input[type=range]{width:100%;accent-color:#e9a83a}
 #chatBtn,#vBtn{position:absolute;left:12px;pointer-events:auto;cursor:pointer;font-size:18px;padding:6px 10px}
 #chatBtn{top:290px}#vBtn{top:338px}#vBtn.on{background:#1f7a2f}
 body:not(.mobile) #chatBtn{display:none}
+#pingBox{right:auto!important;left:50%!important;top:46px!important;transform:translateX(-50%)}
+#ggInfo{top:70px}
+#voxList{left:50%;top:94px;transform:translateX(-50%);text-align:center}
+#adminBtn{right:auto;left:12px;top:240px}
+body.mobile #micBtn{left:auto!important;right:10px!important;top:72px!important;font-size:14px!important;padding:5px 9px!important}
+body.mobile #chatBtn{left:auto;right:10px;top:112px;font-size:15px;padding:5px 9px}
+body.mobile #vBtn{left:auto;right:10px;top:152px;font-size:15px;padding:5px 9px}
+body.mobile #adminBtn{left:auto;right:10px;top:192px}
 </style>
 </head>
 <body>
@@ -362,7 +370,7 @@ body:not(.mobile) #chatBtn{display:none}
 <div id="mainMenu" class="screen">
   <div class="panel">
     <h1 class="title">TAKTİK OPS</h1>
-    <div class="sub">4 Harita • 5v5 Bomba Kurma / İmha • Ölüm Kalım • Mobil & Masaüstü</div>
+    <div class="sub">4 Harita • Rekabetçi • Ölüm Kalım • Silah Yarışı • Arkadaşlarla Çok Oyunculu • Mobil & Masaüstü</div>
     <div class="menuGrid">
       <div class="field notAim" style="grid-column:1/-1"><label>Harita</label><div class="seg" data-set="map" data-opts='[["dust","🏜 Kum Vadisi"],["harbor","⚓ Liman"],["snow","❄ Karlı Üs"],["town","🏘 Eski Kasaba"],["random","🎲 Rastgele"]]'></div></div>
       <div class="field" style="grid-column:1/-1"><label>Oyun Modu</label><div class="seg" data-set="mode" data-opts='[["comp","Rekabetçi (Bomba)"],["dm","Ölüm Kalım"],["gg","🔫 Silah Yarışı"],["aim","🎯 Nişan Antrenmanı"]]'></div></div>
@@ -554,7 +562,7 @@ body:not(.mobile) #chatBtn{display:none}
     <p><b>Ekonomi:</b> Her raunt kazanç/kayıp parası ve öldürme ödülleri alırsın. Raunt başında doğma bölgesindeyken <b>SATIN AL</b> ile silah, zırh, kit ve bomba al. Hayatta kalırsan eşyaların sonraki raunta geçer.</p>
     <p><b>İsabet:</b> Koşarken atış isabetsizdir. Durarak (veya eğilerek) ateş et, uzun mesafede kısa seri at. Sprey deseni sabittir — aşağı çekerek kontrol edebilirsin. Kafa vuruşu 4x hasar.</p>
     <p><b>Mobil:</b> Sol yarıya dokunup sürükle = yürü/koş (az itersen sessiz yürür). Sağ yarıyı kaydır = etrafa bak. Ateş tuşuna basılıyken parmağını kaydırarak nişan alabilirsin. Üstteki skora basılı tut = skor tablosu. Silah değiştirmek için alttaki silah kutularına dokun. Bomba bölgesinde <b>KUR</b>, bombanın yanında <b>İMHA</b> tuşuna basılı tut.</p>
-    <p><b>Masaüstü:</b> <kbd>WASD</kbd> hareket, <kbd>Fare</kbd> nişan/ateş, <kbd>Sağ tık</kbd> dürbün, <kbd>Boşluk</kbd> zıpla, <kbd>Ctrl</kbd>/<kbd>C</kbd> eğil (Ctrl+W sekmeyi kapatabilir: tam ekran kullan ya da sadece C), <kbd>Shift</kbd> yürü (sessiz), <kbd>R</kbd> doldur, <kbd>E</kbd> kur/imha/silah al, <kbd>G</kbd> bırak, <kbd>F</kbd> tam ekran, <kbd>B</kbd> satın al, <kbd>1-5</kbd> silahlar, <kbd>Q</kbd> son silah, <kbd>Z</kbd> telsiz, <kbd>N</kbd> gece görüşü, <kbd>Tab</kbd> skor, <kbd>Esc</kbd> menü.</p>
+    <p><b>Masaüstü:</b> <kbd>WASD</kbd> hareket, <kbd>Fare</kbd> nişan/ateş, <kbd>Sağ tık</kbd> dürbün, <kbd>Boşluk</kbd> zıpla, <kbd>Ctrl</kbd>/<kbd>C</kbd> eğil (Ctrl+W sekmeyi kapatabilir: tam ekran kullan ya da sadece C), <kbd>Shift</kbd> yürü (sessiz), <kbd>R</kbd> doldur, <kbd>E</kbd> kur/imha/silah al, <kbd>G</kbd> bırak, <kbd>F</kbd> tam ekran, <kbd>B</kbd> satın al, <kbd>1-5</kbd> silahlar, <kbd>Q</kbd> son silah, <kbd>Z</kbd> telsiz, <kbd>N</kbd> gece görüşü, <kbd>Tab</kbd> skor, <kbd>Esc</kbd> menü, <kbd>Y</kbd>/<kbd>U</kbd> sohbet (herkese/takıma), <kbd>V</kbd> bas-konuş (çok oyunculu), <kbd>M</kbd> mikrofon (botlar duyar), <kbd>F2</kbd> hile simülasyonu (tek oyunculu), <kbd>F3</kbd> yetkili paneli (oda kurucu), <kbd>Boşluk</kbd> ölüm kamerasını geç.</p>
     <p><b>Duvar arkasından vurma:</b> Tahta kasalar ve tek kat (ince) duvarlar delinebilir. Delme gücü silaha göre değişir: AWP, AK-47, SG 553, AUG ve Desert Eagle en iyisidir; tabancalar ve SMG'ler çoğunlukla sadece kasaları deler. Her delinen yüzey hasarı düşürür.</p>
     <p><b>İkincil ateş:</b> NİŞAN/sağ tık silaha göre değişir: dürbünlü silahlarda dürbün, M4A1-S ve USP-S'te susturucu tak/çıkar, Glock ve FAMAS'ta 3'lü seri atış, diğerlerinde hafif yakınlaştırma.</p>
     <p><b>Telsiz:</b> 📻 (ya da <kbd>Z</kbd>) ile takım botlarına komut ver: takip et, pozisyon tut, saldır, geri çekil, düşman bildir, rapor iste.</p>
