@@ -85,7 +85,7 @@ const Net = {
     if (G.running && typeof UI !== 'undefined') UI.toast(`${p.name} oyundan ayrıldı`, 2.5);
     this.lobbyBroadcast(); this.paintMenu();
   },
-  lobbyBroadcast() { const rn = i => (i >= 0 ? Rank.NAMES[i] : 'sıralamasız'); const names = [(this.hostName || 'Oda kurucu') + ' (' + rn(Rank.myIdx()) + ')'].concat(this.readyPeers().map(p => p.name + ' (' + rn(p.rk === undefined ? -1 : p.rk) + ')')); this.sendAll({ t: 'lobby', names, cheats: this.cheatCats() }); },
+  lobbyBroadcast() { const names = [this.hostName || 'Oda kurucu'].concat(this.readyPeers().map(p => p.name)); this.sendAll({ t: 'lobby', names, cheats: this.cheatCats() }); },
   // ---------- client ----------
   async join(offerCode, name) {
     if (this.role === 'host') throw new Error('Önce odanı kapat');
@@ -97,7 +97,7 @@ const Net = {
       const ch = ev.channel; L[ch.label] = ch;
       ch.binaryType = 'arraybuffer';
       ch.onmessage = e => { L.lastRx = performance.now(); if (typeof e.data === 'string') this.onMsgClient(JSON.parse(e.data)); else this.onBin(e.data, L); };
-      if (ch.label === 'r') ch.onopen = () => { L.open = true; this.send(L.r, { t: 'hello', name: this.myName, rating: Rank.data.rating, rk: Rank.myIdx() }); this.paintMenu(); };
+      if (ch.label === 'r') ch.onopen = () => { L.open = true; this.send(L.r, { t: 'hello', name: this.myName }); this.paintMenu(); };
     };
     L.lastRx = performance.now();
     pc.onconnectionstatechange = () => {
@@ -175,7 +175,7 @@ const Net = {
     peers.forEach((p, i) => {
       const g = mode === 'coop' ? 0 : (mode === 'duel' ? 1 : (i % 2 === 0 ? 1 : 0));
       const side = G.sideOfGroup[g];
-      const e = new Entity(p.name, side, false); e.group = g; e.remote = p; e.protectUntil = 0; e.rating = p.rating; e.rk = p.rk; p.ent = e;
+      const e = new Entity(p.name, side, false); e.group = g; e.remote = p; e.protectUntil = 0; p.ent = e;
       G.entities.push(e); humans.push(g);
     });
     // botları yerleştir: her tarafta (takım boyutu - insan sayısı) bot kalır; botsuz modda hiç kalmaz
@@ -226,7 +226,7 @@ const Net = {
     if (G.player) G.player.admin = true;
     if (S.voice === 'open') setTimeout(() => Voice.set(true), 500);
     this.started = true; this.cheatCatsActive = this.cheatCats(); this.setAllowed(this.cheatCatsActive); this.applyLimits();
-    const ents = G.entities.map(e => ({ n: e.nid, name: e.isPlayer ? (this.hostName || 'Oda kurucu') : e.name, team: e.team, g: e.group, human: !!e.remote || e.isPlayer, adm: e.isPlayer, r: e.isPlayer ? Rank.data.rating : e.rating, rk: e.isPlayer ? Rank.myIdx() : e.rk }));
+    const ents = G.entities.map(e => ({ n: e.nid, name: e.isPlayer ? (this.hostName || 'Oda kurucu') : e.name, team: e.team, g: e.group, human: !!e.remote || e.isPlayer, adm: e.isPlayer }));
     const cfg = { map: MAP.current, mode: S.mode, maxRounds: S.maxRounds, dmTime: S.dmTime, teamSize: S.teamSize, friendlyFire: !!S.friendlyFire, c4Time: S.c4Time, roundTime: S.roundTime, freezeTime: S.freezeTime, startMoney: S.startMoney, cheats: this.cheatCats() };
     for (const p of this.readyPeers()) {
       this.send(p.r, { t: 'start', cfg, ents, me: p.ent.nid, sog: G.sideOfGroup, dm: G.dm, FREEZE: G.FREEZE, ROUND_TIME: G.ROUND_TIME, BOMB_TIME: G.BOMB_TIME, start: ECON.start });
@@ -333,7 +333,7 @@ const Net = {
       case 'pong': p.rtt = performance.now() - m.ts; break;
       case 'chat': if (e && !this.muted.has(e.nid)) { const txt = String(m.txt || '').slice(0, 120); Chat.recv(e, txt, !!m.all); this.sendAll({ t: 'chat', n: e.nid, txt, all: !!m.all }, p); } break;
       case 'vox': if (e && !this.muted.has(e.nid)) { Voice.setTalk(e.nid, !!m.on); this.sendAll({ t: 'vox', n: e.nid, on: !!m.on }, p); } break;
-      case 'hello': p.rating = Math.max(100, Math.min(4000, +m.rating || 1000)); p.rk = Number.isInteger(m.rk) && m.rk >= -1 && m.rk < 18 ? m.rk : -1; p.name = String(m.name || 'Arkadaş').replace(/[<>&"']/g, '').slice(0, 14); this.send(p.r, { t: 'welcome', id: p.id }); this.lobbyBroadcast(); this.paintMenu(); break;
+      case 'hello': p.name = String(m.name || 'Arkadaş').replace(/[<>&"']/g, '').slice(0, 14); this.send(p.r, { t: 'welcome', id: p.id }); this.lobbyBroadcast(); this.paintMenu(); break;
       case 'st': if (e && G.running) this.applyRemoteState(e, m); break;
       case 'shot': if (e && e.alive && G.running) { const def = WEAPONS[m.w]; if (def) { e.lastShot = G.now; G.onShot(e, def); } } break;
       case 'hit': this.hostHit(p, m); break;
@@ -456,7 +456,7 @@ const Net = {
     this.kicked = false; this.myNid = m.me; this.cheatCatsActive = chs; this.setAllowed(chs); this.applyLimits();
     for (const d of m.ents) {
       const mine = d.n === m.me;
-      const e = new Entity(mine ? this.myName : d.name, d.team, mine); e.group = d.g; e.nid = d.n; e.human = d.human; e.admin = !!d.adm; if (d.human && !mine) { e.rating = d.r; e.rk = d.rk; }
+      const e = new Entity(mine ? this.myName : d.name, d.team, mine); e.group = d.g; e.nid = d.n; e.human = d.human; e.admin = !!d.adm;
       G.entities.push(e); if (mine) G.player = e;
     }
     for (const e of G.entities) G.makeModel(e);
