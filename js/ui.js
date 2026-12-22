@@ -77,6 +77,7 @@ const UI = {
     Audio3.setVolume(S.volume);
     $('fps').classList.toggle('hidden', !S.showFps);
     if ((key === 'graphics' || key === 'sharp' || key === 'autoRes') && G.renderer) G.applyGraphics();
+    if (key === 'charQ' && G.renderer && G.entities.length) { for (const e of G.entities) G.makeModel(e); if (G.vm) G.vm.team = null; if (G.player) G.buildViewmodel(); }
     document.body.classList.toggle('hudclassic', S.hudStyle === 'classic');
     if ((key === 'netCheats' || key === 'netCheatCats') && Net.role === 'host') Net.lobbyBroadcast();
     if (key === 'mvpStart' || key === 'mvpLen') { Music.clampSel(); Music.drawWave(); }

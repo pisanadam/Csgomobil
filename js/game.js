@@ -1309,6 +1309,6 @@ G.ally = function (a, b) { return !this.ffa && a.team === b.team; };
 G.disposeModel = function (m) {
   this.scene.remove(m.root);
   const gunH = m.parts.gun;
-  const walk = o => { if (o === gunH) return; if (o.isSprite) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); return; } if (o.isMesh) { o.geometry.dispose(); if (o.material && o.material.emissive) o.material.dispose(); } o.children.forEach(walk); };
+  const walk = o => { if (o === gunH) return; if (o.isSprite) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); return; } if (o.isMesh) { if (!o.geometry.userData.shared) o.geometry.dispose(); if (o.material && o.material.emissive) o.material.dispose(); } o.children.forEach(walk); };
   walk(m.root);
 };

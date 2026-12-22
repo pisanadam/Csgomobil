@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS = {
   sharp: 2,
   enemyGlow: true,       // düşmanları hafif kırmızı vurgula              // netlik: 0=1x, 1=1.5x, 2=2x, 3=3x (piksel oranı)
   graphics: 1,           // 0 düşük, 1 orta, 2 yüksek
+  charQ: 1,              // karakter detayı: 0 basit (eski bloklu), 1 orta, 2 yüksek
   shadows: true,
   showFps: false,
   // Nişangah
