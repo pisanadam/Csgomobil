@@ -207,7 +207,7 @@ const Net = {
     }).catch(() => {});
   },
   async shareMySong() {
-    const rec = await this.mySong(); if (!rec) return;
+    const rec = await this.mySong(); if (!rec || (this.role === 'host' && !G.player)) return;
     if (this.role === 'host') { const me = Net.nid(G.player); this.songs.set(me, Object.assign({ url: URL.createObjectURL(rec.blob) }, rec)); for (const p of this.readyPeers()) this.sendSongTo(p.r, me, rec); }
     else if (this.role === 'client' && this.link) this.sendSongTo(this.link.r, this.myNid, rec);
   },
@@ -273,7 +273,7 @@ const Net = {
   async shareMySkins() {
     const ids = Object.keys(Skins.canvases).filter(k => k[0] !== 'n' || k.indexOf(':') < 0).slice(0, 10);
     for (const id of ids) {
-      const blob = await new Promise(r => Skins.canvases[id].toBlob(r, 'image/png')); if (!blob || blob.size > 500000) continue;
+      const blob = await new Promise(r => Skins.canvases[id].toBlob(r, 'image/png')); if (!blob || blob.size > 500000 || (this.role === 'host' && !G.player)) continue;
       if (this.role === 'host') { const me = this.nid(G.player); for (const p of this.readyPeers()) this.sendSkinTo(p.r, me, id, blob); }
       else if (this.role === 'client' && this.link) this.sendSkinTo(this.link.r, this.myNid, id, blob);
     }
@@ -296,14 +296,15 @@ const Net = {
   // ---------- sesli sohbet yönlendirme ----------
   onTrackHost(p, ev) { const i = p.pc.getTransceivers().indexOf(ev.transceiver); if (i === 0) { p.vtrack = ev.track; this.routeVoice(); } },
   onTrackClient(ev) { if (!this.link) return; const i = this.link.pc.getTransceivers().indexOf(ev.transceiver); if (S.voice !== 'off') Voice.play('s' + i, ev.track); },
+  isMuted(p) { return !!p.ent && this.muted.has(this.nid(p.ent)); },      // maç başlamadan bağlanan arkadaşın henüz oyuncusu (ent) yok
   routeVoice() {
     if (this.role !== 'host') return;
     const peers = this.readyPeers().slice(0, 4), me = G.running ? G.player : null;
-    for (const p of peers) if (p.vtrack) { if (S.voice !== 'off' && Voice.allowed(p.ent, me) && !this.muted.has(Net.nid(p.ent))) Voice.play('p' + p.id, p.vtrack); else Voice.stop('p' + p.id); }
+    for (const p of peers) if (p.vtrack) { if (S.voice !== 'off' && Voice.allowed(p.ent, me) && !this.isMuted(p)) Voice.play('p' + p.id, p.vtrack); else Voice.stop('p' + p.id); }
     for (const q of peers) {
       const tr = q.pc.getTransceivers(); if (tr.length < 5) continue;
       tr[0].sender.replaceTrack(Voice.on && Voice.track && Voice.allowed(me, q.ent) ? Voice.track : null).catch(() => {});
-      peers.forEach((p, i) => { if (p !== q) tr[1 + i].sender.replaceTrack(p.vtrack && Voice.allowed(p.ent, q.ent) && !this.muted.has(Net.nid(p.ent)) ? p.vtrack : null).catch(() => {}); });
+      peers.forEach((p, i) => { if (p !== q) tr[1 + i].sender.replaceTrack(p.vtrack && Voice.allowed(p.ent, q.ent) && !this.isMuted(p) ? p.vtrack : null).catch(() => {}); });
     }
   },
   // mermi görselleri (iz, çarpma, kan): ateş eden cihaz diğerlerine bildirir
@@ -374,7 +375,7 @@ const Net = {
     v.takeDamage(dmg, att, def, m.g, dir, G.now);
     FX.blood({ x: v.pos.x, y: v.pos.y + v.height * 0.7, z: v.pos.z }, dir, m.g === 'head');
     if (v.bot) v.bot.onDamaged(att, G.now);
-    if (!v.isPlayer && !v.remote && v.alive) Audio3.voice(v.pos, 'pain', v.id * 0.37);
+    if (!v.isPlayer && !v.remote && v.alive) Audio3.voice(v.pos, 'pain', v.id * 0.37, v);
     if (v.isPlayer) G.onPlayerHurt(att, dmg);
     if (wasAlive && !v.alive) G.onKill(v, att, def, m.g === 'head', !!m.wb);
   },
@@ -507,7 +508,7 @@ const Net = {
     const ms = m.ms; let played = false;
     if (ms && S.mvpWhen !== 'off' && !(G.aceUntil > G.now)) {
       if (ms.o !== undefined) { if (ms.o === this.myNid) played = Music.play(); else { const r = this.songs.get(ms.o); if (r) played = Music.play(r.len, r.url, r.start); } }
-      else if (ms.a && S.botMusic !== 'off') { BotSongs.resolve(ms.a, ms.t).then(info => { if (info) Music.play(10, info.url, 4); }); played = true; }
+      else if (ms.a && S.botMusic !== 'off') { const tk = Music.tok; BotSongs.resolve(ms.a, ms.t).then(info => { if (info && tk === Music.tok) Music.play(10, info.url, 4); }); played = true; }
     }
     if (!played && !(G.aceUntil > G.now)) Audio3.roundEnd(pw);
     UI.roundEnd(m.win, m.reason, pw, mvp, m.why || '', null);
@@ -515,7 +516,7 @@ const Net = {
   applyShot(m) {
     const e = this.byNid(m.n); if (!e || e === G.player || !e.alive) return;
     const def = WEAPONS[m.w]; if (!def) return;
-    Audio3.shot(def, e.eye(), !!m.sil); FX.muzzleFlash3P(G.muzzleWorld(e)); e.lastShot = G.now;
+    Audio3.shot(def, e.eye(), !!m.sil, e); FX.muzzleFlash3P(G.muzzleWorld(e)); e.lastShot = G.now;
   },
   applyHurt(m) {
     const p = G.player; if (!p || !p.alive) return;
@@ -530,7 +531,7 @@ const Net = {
     const def = (m.w && WEAPONS[m.w]) || (m.wn ? { name: m.wn } : null);
     if (k && k.isPlayer && k !== v && !(!G.ffa && k.team === v.team)) Inv.onKill(def, true);
     v.alive = false; v.hp = 0; v.deathDir = Math.random() < 0.5 ? 1 : -1; v.plantT = 0; v.defuseT = 0;
-    if (!v.isPlayer) Audio3.death(v.pos);
+    if (!v.isPlayer) Audio3.death(v.pos, v);
     UI.killfeed(k && k !== v ? k : null, v, def, !!m.hs, !!m.wb);
     v.resetForDeath(); if (v.model) Models.setCharGun(v.model, null);
     if (v.isPlayer) { UI.onPlayerDeath(k); G.spec = null; }
@@ -642,7 +643,7 @@ const Net = {
       this.interp(e);
       this.crouchSync(e, dt);
       const hs = e.hspeed();
-      if (hs > 3.0 && e.crouch < 0.5 && !e.input.walk) { e.stepAcc += hs * dt; if (e.stepAcc > 2.3) { e.stepAcc = 0; Audio3.footstep(e.pos, G.ally(e, p) ? 0.5 : 1); } }
+      if (hs > 3.0 && e.crouch < 0.5 && !e.input.walk) { e.stepAcc += hs * dt; if (e.stepAcc > 2.3) { e.stepAcc = 0; Audio3.footstep(e.pos, G.ally(e, p) ? 0.5 : 1, false, e); } }
       if (e.flashT > 0) e.flashT -= dt;
       G.updateModel(e, dt);
     }

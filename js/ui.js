@@ -142,7 +142,7 @@ const UI = {
     } catch (e) {}
   },
   quit() {
-    this.netPaused = false; G.running = false; G.paused = false; Trainer.cleanup(); Audio3.ambStop(); Audio3.resume();
+    this.netPaused = false; G.running = false; G.paused = false; Trainer.cleanup(); Audio3.ambStop(); Audio3.resume(); Music.stop();
     $('pause').classList.add('hidden'); $('hud').classList.add('hidden');
     this.toggleBuy(false); this.showScore(false);
     document.body.classList.remove('ingame');
@@ -167,7 +167,7 @@ const UI = {
     p.nvgOn = !p.nvgOn; Audio3.ui(p.nvgOn ? 1500 : 900);
   },
   onMatchStart() {
-    this.cache = {}; $('killfeed').innerHTML = ''; $('chat').innerHTML = ''; $('mvp').classList.add('hidden'); Music.stop(); $('toast').textContent = ''; $('centerMsg').innerHTML = ''; this.toastT = 0; this.msgT = 0;
+    this.cache = {}; $('killfeed').innerHTML = ''; $('chat').innerHTML = ''; $('mvp').classList.add('hidden'); Music.stop(); Music.stopPreviews(); $('toast').textContent = ''; $('centerMsg').innerHTML = ''; this.toastT = 0; this.msgT = 0;
     this.toggleRadio(false);
     $('specInfo').classList.add('hidden');
   },

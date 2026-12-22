@@ -418,7 +418,7 @@ G.fireBullet = function (sh, o, d, def, first) {
     FX.blood(hp, d, vh.group === 'head');
     if (first) Net.fxOut(sh, 'b', hp, null, null, vh.group === 'head');
     if (victim.bot) victim.bot.onDamaged(sh, this.now);
-    if (!victim.isPlayer && victim.alive) Audio3.voice(victim.pos, 'pain', victim.id * 0.37);
+    if (!victim.isPlayer && victim.alive) Audio3.voice(victim.pos, 'pain', victim.id * 0.37, victim);
     if (victim.isPlayer) this.onPlayerHurt(sh, dmg);
     if (isPl) { UI.hitmarker(vh.group === 'head', !victim.alive); Audio3.hit(vh.group === 'head'); if (this.aim) Trainer.onDummyHit(vh.group === 'head'); }
     const wb = pens > 0 && penWalls.some(w => w.t < vh.t);
@@ -506,7 +506,7 @@ G.knifeAttack = function (e) {
 G.onShot = function (e, def) {
   if (this.aim && e.isPlayer) Trainer.onShot();
   const sil = e.isSilenced();
-  Audio3.shot(def, e.isPlayer ? null : e.eye(), sil);
+  Audio3.shot(def, e.isPlayer ? null : e.eye(), sil, e);
   if (e.isPlayer) { this.vm.kick = 1; this.vm.flashT = 0.045; }
   else FX.muzzleFlash3P(this.muzzleWorld(e));
   // botlar duyar
@@ -518,7 +518,7 @@ G.onShot = function (e, def) {
   if (!sil) e.spottedUntil = Math.max(e.spottedUntil, this.now + 0.3); // radarda görünür
 };
 G.onFootstep = function (e) {
-  if (!e.isPlayer) Audio3.footstep(e.pos, this.ally(e, this.player) ? 0.5 : 1);
+  if (!e.isPlayer) Audio3.footstep(e.pos, this.ally(e, this.player) ? 0.5 : 1, false, e);
   else Audio3.footstep(null, 0.35);
   for (const b of this.bots) {
     if (b.e === e || this.ally(b.e, e) || !b.e.alive) continue;
@@ -527,7 +527,7 @@ G.onFootstep = function (e) {
 };
 G.onLand = function (e, vy) {
   if (vy < -11) { e.takeDamage(Math.round((-vy - 11) * 8), null, null, 'fall', null, this.now); if (!e.alive) this.onKill(e, e, null, false); }
-  if (e.isPlayer) Audio3.land(null); else Audio3.land(e.pos);
+  if (e.isPlayer) Audio3.land(null); else Audio3.land(e.pos, e);
 };
 G.onPlayerHurt = function (att, dmg) {
   if (Net.role === 'client' && !this._netHurt) return;
@@ -537,7 +537,7 @@ G.onPlayerHurt = function (att, dmg) {
 };
 G.onKill = function (v, k, def, hs, wallbang) {
   v.alive = false; v.hp = 0;
-  v.stats.deaths++; if (!v.isPlayer) Audio3.death(v.pos);
+  v.stats.deaths++; if (!v.isPlayer) Audio3.death(v.pos, v);
   v.deathDir = Math.random() < 0.5 ? 1 : -1;
   v.plantT = 0; v.defuseT = 0;
   if (this.bomb.defuser === v) this.bomb.defuser = null;

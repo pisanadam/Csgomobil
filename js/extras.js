@@ -355,7 +355,7 @@ const Music = {
   play(seconds, urlOverride, startAt) {
     const src = urlOverride || this.url;
     if (!src) return false;
-    this.stop();
+    this.stop(); this.stopPreviews();
     const own = !urlOverride;
     if (own) { if (seconds === undefined) seconds = S.mvpLen || 9; if (startAt === undefined) startAt = S.mvpStart || 0; }
     const a = this.audio = new Audio(src);
@@ -367,7 +367,8 @@ const Music = {
     const t0 = performance.now();
     this.fadeT = setInterval(() => {
       const t = (performance.now() - t0) / 1000;
-      a.volume = Math.max(0, Math.min(1, vol * Math.min(t / 0.25, 1, (dur - t) / fo)));
+      const k = Math.max(0, Math.min(t / 0.25, 1, (dur - t) / fo));
+      a.volume = Math.max(0, Math.min(1, vol * k)); this.level = vol > 0.01 && !a.paused && !a.ended && a.readyState > 1 ? k : 0;      // Audio3.duck: müzik çalarken ayak sesleri kısılır
       if (t >= dur) this.stop();
     }, 50);
     return true;
@@ -386,7 +387,7 @@ const Music = {
       const s = pool[Math.floor(Math.random() * pool.length)]; a = s[0]; t = s[1];
     }
     const start = len > 24 ? 0 : 4;
-    BotSongs.resolve(a, t).then(info => { if (info) this.play(len, info.url, start); else if (this.url) this.play(len); });
+    const tk = this.tok; BotSongs.resolve(a, t).then(info => { if (tk !== this.tok) return; if (info) this.play(len, info.url, start); else if (this.url) this.play(len); });      // bu arada maç bitti / başka müzik başladıysa çalma
     return true;
   },
   fillAceSel() {
@@ -397,7 +398,10 @@ const Music = {
     el.onchange = () => { S.aceSong = el.value; Settings.save(); };
     const tb = document.getElementById('aceTry'); if (tb) tb.onclick = () => { Audio3.init(); this.playAce(true); };
   },
-  stop() { if (this.fadeT) { clearInterval(this.fadeT); this.fadeT = null; } if (this.audio) { try { this.audio.pause(); } catch (e) {} this.audio = null; } },
+  // menüdeki şarkı önizlemeleri maça veya başka bir müziğin üstüne taşmasın
+  stopPreviews() { if (typeof Catalog !== 'undefined' && Catalog.playing) Catalog.stopPreview(); if (this.prev) { try { this.prev.pause(); } catch (e) {} this.prev = null; document.querySelectorAll('.amP').forEach(b => { b.textContent = '▶'; b.dataset.on = ''; }); } },
+  level: 0, tok: 0,
+  stop() { this.level = 0; this.tok++; if (this.fadeT) { clearInterval(this.fadeT); this.fadeT = null; } if (this.audio) { try { this.audio.pause(); } catch (e) {} this.audio = null; } },
   refreshUI() { const el = document.getElementById('mvpName'); if (el) el.textContent = this.url ? '♪ ' + this.name : 'Yüklü müzik yok'; const tr = document.getElementById('mvpTrim'); if (tr) tr.classList.toggle('hidden', !this.url); },
   bind() {
     const f = document.getElementById('mvpFile');

@@ -5,13 +5,14 @@
 const Audio3 = {
   ctx: null, master: null, dry: null, rev: null, revSend: null, noise: null, irs: {}, env: { ir: 'open', wet: 0.2, tail: 0.26 }, theme: 'desert',
   listener: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }, hrtfActive: 0,
-  amb: null, lastImpact: 0, shotCount: 0, shotWin: 0, voiceT: new Map(), buf: {}, lastV: {}, ready: false, loading: false, live: 0, prev: new Map(), reloads: [], longs: [],
+  amb: null, lastImpact: 0, shotCount: 0, shotWin: 0, voiceT: new Map(), buf: {}, lastV: {}, ready: false, loading: false, want: true, voices: [], MAX: 32, guns: new Map(), steps: new Map(), reloads: [], longs: [], hitT: -9, hurtT: -9, whizT: -9,
   init() {
     this.load();
-    if (this.ctx) { if (this.ctx.state !== 'running' && !G.paused) this.ctx.resume(); return; }
+    if (this.ctx) { if (!G.paused) this.resume(); return; }
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
-      const c = this.ctx = new AC();
+      const c = this.ctx = new AC(); this.want = true;
+      c.onstatechange = () => this.sync();
       this.master = c.createGain(); this.master.gain.value = S.volume;
       // yalnızca tepe sınırlayıcı: sesi kendiliğinden alçaltıp yükseltmez, sadece patlamayı önler
       const lim = c.createDynamicsCompressor();
@@ -30,10 +31,17 @@ const Audio3 = {
     } catch (e) { this.ctx = null; }
   },
   setVolume(v) { if (this.master) this.master.gain.value = v; },
-  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); },
-  resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); },
+  suspend() { this.want = false; this.sync(); },
+  resume() { this.want = true; if (this.ctx) { try { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } },
+  // motorun durumu istenenle uyuşmuyorsa düzelt: telefon sesi kendiliğinden kesebilir (arama, bildirim, kulaklık değişimi);
+  // hızlı duraklat/devam et yapılınca da motor uykuda kalabiliyordu
+  sync() {
+    const c = this.ctx; if (!c || c.state === 'closed') return; const run = c.state === 'running';
+    if (this.want && !run && !document.hidden) this.resume();
+    else if (!this.want && run) { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); }
+  },
   // ses motoru uykudayken (duraklatma, arka plan, ilk dokunuştan önce) hiçbir ses kuyruğa girmez; yoksa uyanınca hepsi birden çalar
-  on() { return !!(this.ctx && this.ctx.state === 'running' && this.ready); },
+  on() { return !!(this.ctx && this.want && this.ctx.state === 'running'); },
   // ---------- kayıtlar ----------
   load() {
     if (this.loading || typeof SFX_DATA === 'undefined') return; this.loading = true;
@@ -50,18 +58,34 @@ const Audio3 = {
         try { const p = c.decodeAudioData(u.buffer, ok, () => res()); if (p && p.catch) p.catch(() => res()); } catch (e) { res(); }
       })));
     }
-    this.loaded = Promise.all(jobs).then(() => { for (const n in this.buf) this.buf[n] = this.buf[n].filter(Boolean); this.ready = true; });
+    this.loaded = Promise.all(jobs).then(() => { this.ready = true; });
   },
-  // kaydı çal: aynı varyant art arda gelmez. o: { rate, v (varyant), fade: [başla, süre] }
+  // kaydı çal: aynı varyant art arda gelmez. o: { rate, v (varyant), pr (önem çarpanı), ch (kanal adı), skip (baştan atla, yumuşak giriş) }
+  // Ses sınırı dolunca yeni ses ATILMAZ: o an en az duyulan (en kısık veya bitmek üzere olan) ses susturulup yerine geçer.
   play(name, dest, t, gain, o) {
-    const L = this.buf[name]; if (!L || !L.length || this.live > 44) return null; o = o || {};
-    let v = o.v; if (v === undefined) { v = Math.floor(Math.random() * L.length); if (L.length > 1 && v === this.lastV[name]) v = (v + 1) % L.length; this.lastV[name] = v; }
-    const c = this.ctx, r = L[v % L.length], s = c.createBufferSource(), g = c.createGain(); s.buffer = r.b; s.playbackRate.value = o.rate || (0.97 + Math.random() * 0.06); g.gain.value = gain;
-    s.connect(g); g.connect(dest); s.start(Math.max(t, c.currentTime), r.off); this.live++; s.onended = () => { this.live--; try { g.disconnect(); } catch (e) {} };
-    s.vol = g; return s;
+    const L = this.buf[name]; if (!L || !dest || !(gain > 0.0005)) return null; o = o || {};
+    let v = o.v; if (v === undefined) { const n = L.length; v = Math.floor(Math.random() * n); if (n > 1 && v === this.lastV[name]) v = (v + 1) % n; this.lastV[name] = v; }
+    const r = L[v % L.length]; if (!r) return null;
+    const c = this.ctx, now = c.currentTime, own = dest === this.dry || dest.own, score = gain * (dest.lv === undefined ? 1 : dest.lv) * (o.pr || 1) * (own ? 8 : 1);
+    if (this.voices.length >= this.MAX && !this.steal(score, now)) return null;
+    const s = c.createBufferSource(), g = c.createGain(), at = Math.max(t, now), off = r.off + (o.skip || 0), rate = o.rate || (0.97 + Math.random() * 0.06);
+    s.buffer = r.b; s.playbackRate.value = rate; if (o.skip) { g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(gain, at + 0.07); } else g.gain.value = gain;
+    s.connect(g); g.connect(dest); s.start(at, off); s.vol = g;
+    const vo = s.vo = { s, score, ch: o.ch, t0: at, end: at + Math.max(0.05, (r.b.duration - off) / rate) }; this.voices.push(vo);
+    s.onended = () => { this.free(vo); try { g.disconnect(); } catch (e) {} };
+    return s;
+  },
+  free(vo) { const i = this.voices.indexOf(vo); if (i >= 0) this.voices.splice(i, 1); },
+  steal(score, now) {
+    let best = null, bs = score;
+    for (const v of this.voices) { if (now > v.end + 0.2) { best = v; bs = -1; break; } const left = now < v.t0 ? 1 : Math.max(0.05, 1 - (now - v.t0) / (v.end - v.t0)), k = v.score * left * left; if (k < bs) { bs = k; best = v; } }
+    if (!best) return false; this.cut(best.s, now, 0.006); this.free(best); return true;
   },
   // bir sesi yumuşakça kes
-  cut(s, t, tau) { if (!s) return; try { s.vol.gain.setTargetAtTime(0, t, tau); s.stop(t + tau * 6); } catch (e) {} },
+  cut(s, t, tau) { if (!s || (s.cutTau && s.cutTau <= tau)) return; s.cutTau = tau; if (s.vo) s.vo.score *= 0.1; try { s.vol.gain.cancelScheduledValues(t); s.vol.gain.setTargetAtTime(0, t, tau); s.stop(t + tau * 6); } catch (e) {} },
+  // müzik çalarken ayak sesleri %95 kısılır (müzik biterken yumuşakça geri gelir)
+  duck() { return 1 - 0.95 * (typeof Music === 'undefined' ? 0 : Music.level || 0); },
+  key(e, pos) { return e ? e.id : pos ? Math.round(pos.x / 2) + ',' + Math.round(pos.z / 2) : 'p'; },
   stopLongs() { if (!this.ctx) return; const t = this.ctx.currentTime; for (const s of this.longs) this.cut(s, t, 0.05); this.longs = []; for (const h of this.reloads) this.cutReload(h); this.reloads = []; },
   cutReload(h) { const t = this.ctx.currentTime; for (const s of h.src) this.cut(s, t, 0.015); },
   // şarjör değiştirme yarıda kaldıysa (silah değişti, öldü, ateş etti) kalan sesleri sustur
@@ -110,7 +134,8 @@ const Audio3 = {
       if (vol > 0.004 && typeof Phys !== 'undefined' && !o.noOcc && d > 1.5) { try { occ = Phys.blocked({ x: L.x, y: L.y, z: L.z }, { x: pos.x, y: py, z: pos.z }); } catch (e) { occ = false; } }
     }
     if (occ) vol *= 0.5;
-    const g = c.createGain(); g.gain.value = vol;
+    if (pos && vol < 0.003) return { node: null, vol: 0, t: c.currentTime, d, occ };      // duyulmayacak ses için düğüm kurma
+    const g = c.createGain(); g.gain.value = vol; g.lv = vol; g.own = !pos;
     // hava sönümü + duvar arkası boğuklaşma + arkadan gelen sesin kafa gölgesi
     let cut = 16000;
     if (pos) { cut = Math.max(1400, 14000 - d * 190); if (occ) cut = Math.min(cut, o.occ || 900); if (behind) cut *= 0.72; }
@@ -184,7 +209,7 @@ const Audio3 = {
   // silah -> [kayıt, hız]; listede yoksa türüne göre
   GUNS: { ak47: ['ak', 1], galil: ['sks', 1.06], famas: ['rif', 1.08], m4a4: ['m4', 1], m4a1s: ['m4', 0.98], aug: ['rif', 1], sg553: ['m4', 0.93], glock: ['pis', 1.04], usp: ['p45', 1.04], p2000: ['pis', 0.98], p250: ['pis', 0.93], p228: ['pis', 0.96], tmp: ['pps', 1.05], fiveseven: ['pis', 1.1], tec9: ['smg', 1.05], cz75: ['pis', 1.07], elite: ['p45', 1.1], deagle: ['mag', 0.98], r8: ['mag', 1.04],
     mp5: ['smg', 1], mp7: ['smg', 1.12], mp9: ['pps', 1.06], mac10: ['pps', 0.94], ump45: ['p45', 0.95], p90: ['pps', 1], bizon: ['pps', 1.03], awp: ['awp', 0.95], ssg08: ['sct', 1], scar20: ['sks', 0.92], g3sg1: ['sks', 0.95], sg550: ['rif', 0.92], m249: ['ak', 1.06], negev: ['rif', 0.95] },
-  shot(def, pos, sil) {
+  shot(def, pos, sil, e) {
     if (!this.on()) return;
     if (sil === undefined) sil = def.silenced;
     const ty = def.type; if (ty === 'knife') return;
@@ -192,29 +217,30 @@ const Audio3 = {
     // aynı anda çok fazla atış varsa uzak olanları atla (performans)
     if (now - this.shotWin > 0.1) { this.shotWin = now; this.shotCount = 0; }
     this.shotCount++;
-    const sp = this.spatial(pos, sil ? 34 : 150, { delay: true, occ: 1500 });
-    if (sp.vol < 0.004 || (this.shotCount > 8 && sp.d > 25)) return;
-    const t = sp.t, d = sp.node, far = sp.d, key = pos ? Math.round(pos.x / 2) + ',' + Math.round(pos.z / 2) : 'p', old = this.prev.get(key), G0 = this.GUNS[def.id] || [ty === 'pistol' ? 'pis' : ty === 'smg' ? 'smg' : ty === 'shotgun' ? 'sho' : ty === 'sniper' ? 'sct' : ty === 'lmg' ? 'ak' : 'm4', 1], rate = G0[1] * (0.985 + Math.random() * 0.03), src = [];
-    if (old && now - old.t < 1.5) for (const s of old.src) this.cut(s, t + 0.03, 0.09);      // seri atışta önceki atışın kuyruğu kısalır (üst üste yığılıp uğuldamaz)
-    if (this.prev.size > 30) this.prev.clear();
+    if (pos && this.shotCount > 8 && Math.hypot(pos.x - this.listener.x, pos.z - this.listener.z) > 35) return;
+    const sp = this.spatial(pos, sil ? 34 : 150, { delay: true, occ: 1500 }); if (sp.vol < 0.004) return;
+    const t = sp.t, d = sp.node, far = sp.d, own = !pos, key = own ? 'p' : this.key(e, pos), old = this.guns.get(key), G0 = this.GUNS[def.id] || [ty === 'pistol' ? 'pis' : ty === 'smg' ? 'smg' : ty === 'shotgun' ? 'sho' : ty === 'sniper' ? 'sct' : ty === 'lmg' ? 'ak' : 'm4', 1], rate = G0[1] * (0.985 + Math.random() * 0.03), src = [], next = [];
+    // her silahın tek kanalı var: yeni atış, aynı kişinin önceki atışının kuyruğunu keser (kişi hareket etse de)
+    if (old) for (const s of old.src) this.cut(s, t + 0.01, now - old.t < 0.25 ? 0.04 : 0.08);
+    if (this.guns.size > 40) this.guns.clear();
     if (sil) src.push(this.play(ty === 'pistol' ? 'silP' : 'silR', d, t, 0.6, { rate }));
     else {
-      const near = Math.max(0, Math.min(1, 1 - (far - 16) / 34)), dist = Math.max(0, Math.min(1, (far - 10) / 28)), fk = ty === 'sniper' || ty === 'shotgun' ? 'farS' : ty === 'pistol' || ty === 'smg' ? 'farP' : 'farR';
-      if (near > 0.02) src.push(this.play(G0[0], d, t, 0.72 * near, { rate }));
-      if (dist > 0.02) src.push(this.play(fk, d, t, 0.95 * dist, { rate }));             // uzaktan atış: gerçekten uzaktan kaydedilmiş ses
-      else if (this.env.tail) src.push(this.play(fk, d, t + 0.045, this.env.tail * (ty === 'sniper' ? 1.5 : 1), { rate: rate * 0.94 }));   // çevreden dönen yankı
+      // tek atış = tek kayıt. 30 m'ye kadar yakın kayıt, ötesinde gerçekten uzaktan kaydedilmiş ses (ikisi birden çalınca çift atış gibi duyuluyordu)
+      const fk = ty === 'sniper' || ty === 'shotgun' ? 'farS' : ty === 'pistol' || ty === 'smg' ? 'farP' : 'farR';
+      if (far < 30) src.push(this.play(G0[0], d, t, 0.72, { rate })); else src.push(this.play(fk, d, t, 0.95, { rate }));
+      if (own && this.env.tail) src.push(this.play(fk, d, t + 0.05, this.env.tail * (ty === 'sniper' ? 1.5 : 1), { rate: rate * 0.94, skip: 0.16, pr: 0.2 }));   // çevreden dönen yankı: yalnızca kuyruk, ikinci bir "pat" yok
     }
-    this.prev.set(key, { t: now, src });
     // yere düşen kovan: yalnızca çok yakında, kısık
-    if (far < 7 && ty !== 'shotgun' && Math.random() < 0.6) this.play('casing', d, t + 0.38 + Math.random() * 0.2, pos ? 0.12 : 0.1, { rate: 0.9 + Math.random() * 0.2 });
-    if (far < 25 && ty === 'shotgun' && !def.auto) this.play('pump', d, t + 0.36, 0.5);
-    if (far < 25 && def.bolt) this.play('bolt', d, t + 0.5, 0.45, { v: 1, rate: 0.92 });
+    if (far < 7 && ty !== 'shotgun' && Math.random() < 0.6) this.play('casing', d, t + 0.38 + Math.random() * 0.2, pos ? 0.12 : 0.1, { rate: 0.9 + Math.random() * 0.2, pr: 0.2 });
+    if (far < 25 && ty === 'shotgun' && !def.auto) next.push(this.play('pump', d, t + 0.36, 0.5));
+    if (far < 25 && def.bolt) next.push(this.play('bolt', d, t + 0.5, 0.45, { v: 1, rate: 0.92 }));
+    this.guns.set(key, { t: now, src, next });
   },
   // ---------- ŞARJÖR / ÇEKME ----------
   reload(pos, def, e) {
     if (!this.on()) return;
     const sp = this.spatial(pos, 16, { noOcc: !pos }); if (sp.vol < 0.012) return;
-    const d = sp.node, t0 = sp.t, ty = def ? def.type : 'rifle', total = Math.max(1.2, (def && def.reload) || 2.5), src = [], P = (n, f, g, v, r) => src.push(this.play(n, d, t0 + f, g, { v, rate: r }));
+    const d = sp.node, t0 = sp.t, ty = def ? def.type : 'rifle', total = Math.max(1.2, (def && def.reload) || 2.5), src = [], P = (n, f, g, v, r) => src.push(this.play(n, d, t0 + f, g, { v, rate: r, pr: n === 'cloth' ? 0.3 : 1 }));
     if (def && def.shellReload) { P('cloth', 0, 0.2); P('shell', 0.1, 0.45); }
     else if (ty === 'pistol') { P('magout', total * 0.12, 0.45, 1); P('cloth', total * 0.2, 0.18); P('magin', total * 0.5, 0.5, 1); P('slide', Math.min(total * 0.74, total - 0.42), 0.5, 0); }
     else {
@@ -224,13 +250,14 @@ const Audio3 = {
     const S0 = src.filter(Boolean); if (e) { for (const h of this.reloads) if (h.e === e) this.cutReload(h); this.reloads = this.reloads.filter(h => h.e !== e); this.reloads.push({ e, def, src: S0, end: t0 + (def && def.shellReload ? 0.5 : total) + 0.1 }); }
   },
   shell(pos) { if (!this.on()) return; const sp = this.spatial(pos, 16, { noOcc: !pos }); if (sp.vol < 0.012) return; this.play('shell', sp.node, sp.t, 0.45); },
-  draw(def, pos) {
-    if (!this.on()) return; const sp = this.spatial(pos, 10, { noOcc: !pos }); if (sp.vol < 0.02) return; const d = sp.node, t = sp.t;
+  draw(def, pos, e) {
+    if (!this.on()) return; const g = this.guns.get(pos ? this.key(e, pos) : 'p'); if (g) { for (const s of g.next) this.cut(s, this.ctx.currentTime, 0.01); g.next = []; }      // silah değişti: yarım kalan sürgü sesi sussun
+    const sp = this.spatial(pos, 10, { noOcc: !pos }); if (sp.vol < 0.02) return; const d = sp.node, t = sp.t;
     this.play('cloth', d, t, 0.28);
     if (def && def.type !== 'knife' && def.type !== 'grenade' && def.mag) this.play('magin', d, t + 0.16, 0.2, { v: def.type === 'pistol' ? 1 : 0, rate: 1.1 });
   },
   knife(pos) {
-    if (!this.on()) return; const sp = this.spatial(pos, 15); const t = sp.t;
+    if (!this.on()) return; const sp = this.spatial(pos, 15); if (sp.vol < 0.01) return; const t = sp.t;
     this.nb(sp.node, t, 0.17, 'bandpass', 900, 1.1, 0.3, 2400, 0.05); this.play('cloth', sp.node, t, 0.12, { rate: 1.2 });
   },
   stab(pos) { if (!this.on()) return; const sp = this.spatial(pos, 18); if (sp.vol < 0.02) return; this.play('body', sp.node, sp.t, 0.75, { rate: 0.9 }); },
@@ -249,34 +276,41 @@ const Audio3 = {
     if (th === 'town') return (z === 'A' || z === 'B' || z === 'C') ? 'tile' : 'stone';
     return 'concrete';
   },
-  footstep(pos, loud, sneak) {
-    if (!this.on()) return; const sp = this.spatial(pos, 30); if (sp.vol < 0.01) return;
-    const surf = this.surfaceAt(pos || { x: this.listener.x, z: this.listener.z }), t = sp.t, d = sp.node, L = (loud === undefined ? 1 : loud) * (sneak ? 0.5 : 1);
-    if (surf === 'sand') this.play('sand', d, t, 0.6 * L, { rate: 0.9 + Math.random() * 0.12 });
-    else if (surf === 'snow') this.play('snow', d, t, 0.62 * L, { rate: 0.95 + Math.random() * 0.12 });
-    else if (surf === 'metal') { this.play('metal', d, t, 0.5 * L, { rate: 0.8 + Math.random() * 0.1 }); this.play('stone', d, t, 0.35 * L, { rate: 0.85 }); }
-    else this.play('stone', d, t, 0.65 * L, { rate: (surf === 'tile' ? 1.05 : surf === 'stone' ? 0.98 : 0.9) + Math.random() * 0.08 });
-    if (L > 0.3 && Math.random() < 0.35) this.play('cloth', d, t + 0.03, 0.1 * L, { rate: 1.15 });                                   // teçhizat hışırtısı
+  // herkesin tek ayak kanalı var: yeni adım öncekini keser, aynı anda iki adım çalmaz
+  footstep(pos, loud, sneak, e) {
+    if (!this.on()) return; const now = this.ctx.currentTime, key = pos ? this.key(e, pos) : 'p', old = this.steps.get(key), dk = this.duck();
+    if (old && (e || !pos) && now - old.t < 0.15) return;
+    const sp = this.spatial(pos, 30); if (sp.vol < 0.01) return;
+    const surf = this.surfaceAt(pos || { x: this.listener.x, z: this.listener.z }), t = sp.t, d = sp.node, L = (loud === undefined ? 1 : loud) * (sneak ? 0.5 : 1) * dk, src = [], P = (n, g, r) => src.push(this.play(n, d, t, g, { rate: r, pr: pos ? 3 : 1 }));
+    if (old) for (const s of old.src) this.cut(s, t, 0.03);
+    if (this.steps.size > 40) this.steps.clear();
+    if (surf === 'sand') P('sand', 0.6 * L, 0.9 + Math.random() * 0.12);
+    else if (surf === 'snow') P('snow', 0.62 * L, 0.95 + Math.random() * 0.12);
+    else if (surf === 'metal') { P('metal', 0.5 * L, 0.8 + Math.random() * 0.1); P('stone', 0.35 * L, 0.85); }
+    else P('stone', 0.65 * L, (surf === 'tile' ? 1.05 : surf === 'stone' ? 0.98 : 0.9) + Math.random() * 0.08);
+    if (L > 0.3 && Math.random() < 0.35) src.push(this.play('cloth', d, t + 0.03, 0.1 * L, { rate: 1.15, pr: 0.2 }));                                   // teçhizat hışırtısı
+    this.steps.set(key, { t: now, src });
   },
-  land(pos) { if (!this.on()) return; const sp = this.spatial(pos, 26); if (sp.vol < 0.01) return; this.play('fall', sp.node, sp.t, pos ? 0.6 : 0.4, { rate: 1.05 }); this.footstep(pos, pos ? 1.2 : 0.6); },
+  land(pos, e) { if (!this.on()) return; const sp = this.spatial(pos, 26); if (sp.vol < 0.01) return; this.play('fall', sp.node, sp.t, (pos ? 0.6 : 0.4) * this.duck(), { rate: 1.05 }); this.footstep(pos, pos ? 1.2 : 0.6, false, e); },
   // ---------- İSABET / ACI / SES (insan sesi) ----------
+  // pompalıda her saçma ayrı isabet bildirir: aynı andaki isabetler tek ses olur
   hit(headshot) {
-    if (!this.on()) return; const t = this.ctx.currentTime, d = this.dry;
-    this.play('body', d, t, headshot ? 0.3 : 0.42); if (headshot) this.play('head', d, t, 0.5);
+    if (!this.on()) return; const t = this.ctx.currentTime, d = this.dry, dup = t - this.hitT < 0.05;
+    if (!dup) { this.hitT = t; this.hitHead = false; this.play('body', d, t, headshot ? 0.3 : 0.42); }
+    if (headshot && !this.hitHead) { this.hitHead = true; this.play('head', d, t, 0.5); }
   },
   hurt(dmg) {
-    if (!this.on()) return; const t = this.ctx.currentTime, d = this.dry, g = Math.min(1, 0.5 + (dmg || 20) / 60);
+    if (!this.on()) return; const t = this.ctx.currentTime, d = this.dry, g = Math.min(1, 0.5 + (dmg || 20) / 60); if (t - this.hurtT < 0.05) return; this.hurtT = t;
     this.play('body', d, t, 0.6 * g, { rate: 0.8 }); if (Math.random() < 0.6) this.voice(null, 'pain', 0.4);
   },
-  voice(pos, kind, seed) {
-    if (!this.on()) return; const death = kind === 'death';
-    const key = pos ? Math.round(pos.x / 3) + ',' + Math.round(pos.z / 3) : 'p';
-    const now = this.ctx.currentTime; if (!death && now - (this.voiceT.get(key) || -9) < 1.1) return; this.voiceT.set(key, now);
-    if (this.voiceT.size > 40) this.voiceT.clear();
+  voice(pos, kind, seed, e) {
+    if (!this.on()) return; const death = kind === 'death', key = pos ? this.key(e, pos) : 'p', now = this.ctx.currentTime, old = this.voiceT.get(key);
+    if (!death && ((old && now - old.t < 1.1) || this.voices.filter(v => v.ch === 'voice').length >= 3)) return;
     const sp = this.spatial(pos, 34); if (sp.vol < 0.02) return;
-    this.play(death ? 'death' : 'pain', sp.node, sp.t, death ? 0.42 : 0.34, { rate: 0.8 + (((seed || Math.random()) * 7.3) % 1) * 0.2 });      // herkesin ses tonu biraz farklı
+    if (old) this.cut(old.s, now, 0.02); if (this.voiceT.size > 40) this.voiceT.clear();      // aynı kişi iki sesle birden bağırmaz
+    this.voiceT.set(key, { t: now, s: this.play(death ? 'death' : 'pain', sp.node, sp.t, death ? 0.42 : 0.34, { ch: 'voice', rate: 0.8 + (((seed || Math.random()) * 7.3) % 1) * 0.2 }) });      // herkesin ses tonu biraz farklı
   },
-  death(pos) { if (!this.on()) return; if (Math.random() < 0.7) this.voice(pos, 'death', Math.random()); if (pos) { const sp = this.spatial(pos, 25); if (sp.vol > 0.03) { this.play('fall', sp.node, sp.t + 0.42, 0.6, { rate: 0.85 }); this.play('cloth', sp.node, sp.t + 0.3, 0.3); } } },
+  death(pos, e) { if (!this.on()) return; if (Math.random() < 0.7) this.voice(pos, 'death', Math.random(), e); if (pos) { const sp = this.spatial(pos, 25); if (sp.vol > 0.03) { this.play('fall', sp.node, sp.t + 0.42, 0.6, { rate: 0.85 }); this.play('cloth', sp.node, sp.t + 0.3, 0.3, { pr: 0.3 }); } } },
   // ---------- MERMİ ETKİLERİ ----------
   whiz(o, d, maxT, supers) {
     if (!this.on()) return;
@@ -285,7 +319,7 @@ const Audio3 = {
     let tt = rx * d.x + ry * d.y + rz * d.z; if (tt < 1 || tt > maxT) return;
     const px = o.x + d.x * tt - L.x, py = o.y + d.y * tt - ey, pz = o.z + d.z * tt - L.z, dist = Math.hypot(px, py, pz);
     if (dist > 2.8) return;
-    const c = this.ctx, t = c.currentTime + 0.003, k = 1 - dist / 2.8;
+    const c = this.ctx, t = c.currentTime + 0.003; if (t - this.whizT < 0.05) return; this.whizT = t; const k = 1 - dist / 2.8;
     const side = Math.max(-1, Math.min(1, (px * Math.cos(L.yaw) + pz * -Math.sin(L.yaw)) / Math.max(0.2, dist)));
     const g = c.createGain(); g.gain.value = 0.9 * k; let tail = g;
     if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = side * 0.8; g.connect(p); tail = p; }
@@ -303,7 +337,7 @@ const Audio3 = {
     if (!this.on()) return; const sp = this.spatial(pos, big ? 320 : 130, { delay: true, occ: 1800, wet: big ? 1.3 : 1 }); if (sp.vol < 0.003) return;
     const t = sp.t, d = sp.node, f = Math.max(0, Math.min(1, (sp.d - 20) / 40));
     this.play(big ? 'boomBig' : 'boom', d, t, (big ? 1.6 : 1.3) * (1 - f * 0.7), { rate: big ? 0.88 : 1 }); if (f > 0.05 || big) this.play('boomFar', d, t + 0.03, big ? 1.1 : 0.9 * f, { rate: 0.95 });
-    if (sp.d < 30) for (let i = 0; i < 6; i++) this.play(i % 2 ? 'sand' : 'wall', d, t + 0.35 + Math.random() * 1.1, 0.06 + Math.random() * 0.12, { rate: 0.9 + Math.random() * 0.5 });      // yağan enkaz
+    if (sp.d < 30) for (let i = 0; i < 6; i++) this.play(i % 2 ? 'sand' : 'wall', d, t + 0.35 + Math.random() * 1.1, 0.06 + Math.random() * 0.12, { pr: 0.3, rate: 0.9 + Math.random() * 0.5 });      // yağan enkaz
   },
   smokePop(pos) { if (!this.on()) return; const sp = this.spatial(pos, 42); if (sp.vol < 0.01) return; this.play('smoke', sp.node, sp.t, 0.7); },
   flashBang(pos) {
@@ -328,7 +362,7 @@ const Audio3 = {
     this.tn(sp.node, sp.t, 0.075, f, f, 0.13, 'sine', 0.004); this.tn(sp.node, sp.t, 0.06, f * 2.01, f * 2.01, 0.018, 'sine', 0.004);
   },
   plantKey(pos) { if (!this.on()) return; const sp = this.spatial(pos, 22); if (sp.vol < 0.01) return; this.play('click', sp.node, sp.t, 0.5, { rate: 1.1 + Math.random() * 0.2 }); },
-  defused(pos) { if (!this.on()) return; const sp = this.spatial(pos, 40); this.play('pin', sp.node, sp.t, 0.6); this.play('click', sp.node, sp.t + 0.2, 0.5, { rate: 0.85 }); },
+  defused(pos) { if (!this.on()) return; const sp = this.spatial(pos, 40); if (sp.vol < 0.01) return; this.play('pin', sp.node, sp.t, 0.6); this.play('click', sp.node, sp.t + 0.2, 0.5, { rate: 0.85 }); },
   // ---------- ARAYÜZ ----------
   ui(f) { if (!this.on()) return; const t = this.ctx.currentTime; if (t - (this.uiT || 0) < 0.035) return; this.uiT = t; this.play('click', this.dry, t, 0.16, { v: 0, rate: Math.max(0.85, Math.min(1.3, 0.85 + (f || 880) / 4500)) }); },
   roundStart() { this.stopLongs(); if (!this.on()) return; const t = this.ctx.currentTime; this.play('cloth', this.dry, t, 0.3); this.play('slide', this.dry, t + 0.25, 0.22); },

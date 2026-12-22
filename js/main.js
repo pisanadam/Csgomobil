@@ -53,6 +53,7 @@
     origRender(dt);
   };
   requestAnimationFrame(frame);
-  // görünürlük değişince duraklat
+  // görünürlük değişince duraklat; öne dönünce telefonun kestiği sesi geri aç
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) Audio3.sync(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.running && !G.paused && !(Net.role && Net.started)) UI.pause(true); });
 })();

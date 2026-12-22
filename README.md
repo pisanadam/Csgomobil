@@ -21,7 +21,7 @@ Mobilde ve masaüstünde tarayıcıda oynanan, 5v5 bomba kurma / imha modlu takt
 - Yüklenen şarkıdan çalınacak bölümü seçme (dalga formu, başlangıç ve süre)
 - Daha hareketli botlar: köşeden kafa uzatma, sağa-sola sallanma, devriye, hızlı baskın/sahte saldırı stratejileri, sürünerek ilerleme, kovalama
 - CS2 tarzı sabit tarama (sprey) desenleri (AK-47: yukarı, sola, sağa, sola); silaha özel desenler
-- Gerçek ses kayıtları (hepsi CC0, kaynaklar [SESLER.md](SESLER.md)): silaha göre yakın ve uzak atış, şarjör, malzemeye göre ayak sesi, patlama; mesafe gecikmesi, duvar arkası boğuklaşma, ortama göre yankı, kulaklıkta 3B yön
+- Gerçek ses kayıtları (hepsi CC0, kaynaklar [SESLER.md](SESLER.md)): silaha göre yakın ve uzak atış, şarjör, malzemeye göre ayak sesi, patlama; mesafe gecikmesi, duvar arkası boğuklaşma, ortama göre yankı, kulaklıkta 3B yön; müzik çalarken ayak sesleri %95 kısılır
 - Doku stili: Gerçekçi (varsayılan; kabartma, yansıma, ayrıntılı binalar ve silahlar), Modern veya Retro. Hepsi Düşük/Orta/Yüksek grafikte çalışır
 - Hazır müzik kataloğu (57 şarkı): ayarlardan dinle ve raundun oyuncusu müziği olarak seç
 - Tam ekran düğmesi (menü, duraklatma ve oyun içi; bilgisayarda F tuşu)
