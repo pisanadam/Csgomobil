@@ -167,7 +167,7 @@ const UI = {
     p.nvgOn = !p.nvgOn; Audio3.ui(p.nvgOn ? 1500 : 900);
   },
   onMatchStart() {
-    this.cache = {}; $('killfeed').innerHTML = ''; $('chat').innerHTML = ''; $('mvp').classList.add('hidden'); Music.stop(); Music.stopPreviews(); $('toast').textContent = ''; $('centerMsg').innerHTML = ''; this.toastT = 0; this.msgT = 0;
+    this.cache = {}; $('killfeed').innerHTML = ''; $('chat').innerHTML = ''; $('mvp').classList.add('hidden'); Music.stop(); Music.stopPreviews(); Music.prep(); $('toast').textContent = ''; $('centerMsg').innerHTML = ''; this.toastT = 0; this.msgT = 0;
     this.toggleRadio(false);
     $('specInfo').classList.add('hidden');
   },

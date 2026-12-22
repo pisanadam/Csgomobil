@@ -57,7 +57,7 @@ G.init = function () {
   this.bombMesh.traverse(o => { if (o.isMesh) o.castShadow = true; });
   sc.add(this.bombMesh);
   this.bombLight = new THREE.PointLight(0xff2020, 0, 4); sc.add(this.bombLight);
-  window.addEventListener('resize', () => this.resize());
+  window.addEventListener('resize', () => { const k = window.innerWidth + 'x' + window.innerHeight; if (k !== this._rs) { this._rs = k; this.resize(); } });      // aynı boyutla gelen 'resize' ekranı boşuna yeniden kurmasın
   this.resize();
 };
 // Harita ortamı: sis, gökyüzü rengi, ışık tonları

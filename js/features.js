@@ -44,7 +44,7 @@ const Voice = {
   allowed(a, b) { if (!a || !b) return true; return G.ffa || a.team === b.team; },
   async ensure() {
     if (this.track && this.track.readyState === 'live') return this.track;
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    Audio3.session(true); this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     this.track = this.stream.getAudioTracks()[0]; return this.track;
   },
   async set(on) {
@@ -67,7 +67,7 @@ const Voice = {
     const p = el.play(); if (p && p.catch) p.catch(() => {});
   },
   stop(key) { const el = this.els.get(key); if (el) { el.srcObject = null; this.els.delete(key); } },
-  stopAll() { for (const k of [...this.els.keys()]) this.stop(k); this.talking.clear(); this.on = false; if (this.track) { this.track.stop(); this.track = null; } this.hud(); },
+  stopAll() { for (const k of [...this.els.keys()]) this.stop(k); this.talking.clear(); this.on = false; if (this.track) { this.track.stop(); this.track = null; Audio3.session(); } this.hud(); },
   setTalk(n, on) { if (on) this.talking.set(n, true); else this.talking.delete(n); this.hud(); },
   hud() {
     const box = document.getElementById('voxList'); if (!box) return;

@@ -192,7 +192,7 @@ const Skins = {
 
 // ====================== RAUNDUN OYUNCUSU MÜZİĞİ ======================
 const Music = {
-  url: null, name: '', audio: null, fadeT: null, dur: 0, peaks: null, waveFor: null,
+  url: null, name: '', audio: null, src: null, fadeT: null, tok: 0, cache: new Map(), dur: 0, peaks: null, waveFor: null,
   // ---- çalınacak bölüm seçimi (dalga formu) ----
   fmt(t) { t = Math.max(0, t); return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); },
   clampSel() {
@@ -209,8 +209,7 @@ const Music = {
     this.waveFor = this.url;
     try {
       const ab = await (await fetch(this.url)).arrayBuffer();
-      const AC = window.AudioContext || window.webkitAudioContext, c = new AC();
-      let buf; try { buf = await c.decodeAudioData(ab); } finally { if (c.close) c.close(); }
+      const buf = await this.decode(ab);
       const ch = buf.getChannelData(0), N = 360, step = Math.floor(ch.length / N) || 1, pk = new Float32Array(N);
       for (let i = 0; i < N; i++) { let m = 0; const s0 = i * step; for (let j = s0; j < s0 + step && j < ch.length; j += 8) { const v = Math.abs(ch[j]); if (v > m) m = v; } pk[i] = m; }
       let mx = 0; for (let i = 0; i < N; i++) mx = Math.max(mx, pk[i]); if (mx > 0) for (let i = 0; i < N; i++) pk[i] /= mx;
@@ -351,6 +350,25 @@ const Music = {
     this.refreshUI();
     try { const db = await this.db(); db.transaction('files', 'readwrite').objectStore('files').delete('mvp'); } catch (e) {}
   },
+  // ---- çalma: şarkı çözülüp oyunun kendi ses motorundan verilir (telefon ayrı oynatıcıyı dokunuş olmadan başlatmıyordu, müzik duyulmuyordu) ----
+  decode(ab) {
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new OC(2, 44100, 44100);
+    return new Promise((ok, no) => { try { const p = c.decodeAudioData(ab, ok, e => no(e || new Error('çözülemedi'))); if (p && p.catch) p.catch(no); } catch (e) { no(e); } });
+  },
+  // çözülmüş parça + başlangıç. Uzun dosyalardan yalnızca çalınacak bölüm bellekte tutulur.
+  load(src, at, own) {
+    const key = src + '|' + at; if (this.cache.has(key)) return this.cache.get(key);
+    const p = (async () => {
+      const b = await this.decode(await (await fetch(src)).arrayBuffer()), off = b.duration > at + (own ? 0.5 : 6) ? at : 0; if (b.duration < 45) return { b, off };
+      const sr = b.sampleRate, a = Math.floor(off * sr), n = Math.min(b.length - a, Math.floor(31 * sr)), o = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(b.numberOfChannels, n, sr).createBuffer(b.numberOfChannels, n, sr);
+      for (let ch = 0; ch < b.numberOfChannels; ch++) o.getChannelData(ch).set(b.getChannelData(ch).subarray(a, a + n)); return { b: o, off: 0 };
+    })();
+    this.cache.set(key, p); p.catch(() => this.cache.delete(key)); while (this.cache.size > 3) this.cache.delete(this.cache.keys().next().value); return p;
+  },
+  // kendi müziğin raunt sonunda beklemeden başlasın diye maç başında hazırlanır
+  prep() { if (this.url && S.mvpWhen !== 'off') this.load(this.url, S.mvpStart || 0, true).catch(() => {}); },
+  gain() { return Math.max(0, Math.min(1, S.volume * (S.musicVol === undefined ? 0.8 : S.musicVol))); },
+  setVol() { if (this.src && this.src.v && Audio3.ctx) this.src.v.gain.setTargetAtTime(this.gain(), Audio3.ctx.currentTime, 0.03); },
   // Kullanıcının şarkısı: seçilen bölüm (başlangıç + süre); botların şarkısı: urlOverride + startAt
   play(seconds, urlOverride, startAt) {
     const src = urlOverride || this.url;
@@ -358,23 +376,31 @@ const Music = {
     this.stop(); this.stopPreviews();
     const own = !urlOverride;
     if (own) { if (seconds === undefined) seconds = S.mvpLen || 9; if (startAt === undefined) startAt = S.mvpStart || 0; }
-    const a = this.audio = new Audio(src);
-    if (startAt) { try { a.addEventListener('loadedmetadata', () => { if (a.duration > startAt + (own ? 0.5 : 6)) a.currentTime = startAt; }, { once: true }); } catch (e) {} }
-    const vol = Math.max(0, Math.min(1, S.volume * (S.musicVol === undefined ? 0.8 : S.musicVol)));
-    a.volume = 0;
-    const p = a.play(); if (p && p.catch) p.catch(() => {});
-    const dur = seconds || 9, fo = Math.min(2, dur * 0.3);
-    const t0 = performance.now();
-    this.fadeT = setInterval(() => {
-      const t = (performance.now() - t0) / 1000;
-      const k = Math.max(0, Math.min(t / 0.25, 1, (dur - t) / fo));
-      a.volume = Math.max(0, Math.min(1, vol * k)); this.level = vol > 0.01 && !a.paused && !a.ended && a.readyState > 1 ? k : 0;      // Audio3.duck: müzik çalarken ayak sesleri kısılır
-      if (t >= dur) this.stop();
-    }, 50);
+    const tk = this.tok, dur = seconds || 9, T = performance.now(); Audio3.init();
+    if (G.running && G.paused) { this.hold = true; Audio3.resume(); }      // duraklatma menüsünden deneme: motor yalnızca şarkı bitene kadar açılır
+    this.load(src, startAt || 0, own).then(r => { if (tk === this.tok && performance.now() - T < 6000) { if (Audio3.ctx) this.begin(r.b, r.off, dur, 0); else this.playEl(src, dur, startAt); } }, () => { if (tk === this.tok) this.playEl(src, dur, startAt); });
     return true;
   },
+  // past: şarkının çoktan çalınmış kısmı (ses motoru yeniden kurulunca kaldığı yerden sürer)
+  begin(b, off, dur, past) {
+    const c = Audio3.ctx, t = c.currentTime + 0.02, D = Math.min(dur, b.duration - off), left = D - past; if (left < 0.3) { this.stop(); return; }
+    const s = c.createBufferSource(), g = c.createGain(), v = c.createGain(), fo = Math.min(2, D * 0.3, left * 0.8); s.buffer = b; v.gain.value = this.gain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.2); g.gain.setValueAtTime(1, Math.max(t + 0.21, t + left - fo)); g.gain.linearRampToValueAtTime(0, t + left);
+    s.connect(g); g.connect(v); v.connect(c.destination); s.start(t, off + past); s.stop(t + left + 0.05);
+    const cur = this.src = { s, g, v, b, off, dur, past, t }; s.onended = () => { if (this.src === cur) this.stop(); };
+    if (this.gain() > 0.01) Audio3.mute(t, t + left);
+  },
+  rebind(oldT) { const m = this.src; if (m) this.begin(m.b, m.off, m.dur, m.past + Math.max(0, oldT - m.t)); },
+  // yedek yol: şarkı çözülemezse tarayıcının kendi oynatıcısı
+  playEl(src, dur, startAt) {
+    const a = this.audio = new Audio(src), vol = this.gain(), fo = Math.min(2, dur * 0.3); let t0 = 0; a.volume = 0;
+    if (startAt) a.addEventListener('loadedmetadata', () => { if (a.duration > startAt + 6) a.currentTime = startAt; }, { once: true });
+    a.addEventListener('playing', () => { if (t0 || this.audio !== a) return; t0 = performance.now(); if (vol > 0.01 && Audio3.ctx) Audio3.mute(Audio3.ctx.currentTime, Audio3.ctx.currentTime + dur); });
+    const p = a.play(); if (p && p.catch) p.catch(() => { if (this.audio === a) this.stop(); });
+    this.fadeT = setInterval(() => { if (!t0) return; const t = (performance.now() - t0) / 1000; a.volume = Math.max(0, Math.min(1, vol * Math.min(t / 0.25, 1, (dur - t) / fo))); if (t >= dur || a.ended) this.stop(); }, 50);
+  },
   // ACE şarkısı: seçilen katalog şarkısı / yüklediğin müzik / rastgele; S.aceLen sn çalar
-  async playAce(test) {
+  playAce() {      // dönüş: şarkı gerçekten çalacak mı (çalmayacaksa raunt sonu müziği susturulmaz)
     if (S.aceMode === 'off') return false;
     const len = S.aceLen || 16, sel = S.aceSong || 'random';
     if (sel === 'mvp' && this.url) { this.play(len); return true; }
@@ -396,12 +422,16 @@ const Music = {
     el.innerHTML = '<option value="random">🎲 Rastgele (katalogdan)</option><option value="mvp">📁 Yüklediğim müzik</option>' + all.map(s => `<option value="${(s[0] + '|' + s[1]).replace(/"/g, '&quot;')}">${s[0].replace(/</g, '')} — ${s[1].replace(/</g, '')}</option>`).join('');
     el.value = S.aceSong || 'random'; if (el.value !== (S.aceSong || 'random')) el.value = 'random';
     el.onchange = () => { S.aceSong = el.value; Settings.save(); };
-    const tb = document.getElementById('aceTry'); if (tb) tb.onclick = () => { Audio3.init(); this.playAce(true); };
+    const tb = document.getElementById('aceTry'); if (tb) tb.onclick = () => { Audio3.init(); this.playAce(); };
   },
   // menüdeki şarkı önizlemeleri maça veya başka bir müziğin üstüne taşmasın
   stopPreviews() { if (typeof Catalog !== 'undefined' && Catalog.playing) Catalog.stopPreview(); if (this.prev) { try { this.prev.pause(); } catch (e) {} this.prev = null; document.querySelectorAll('.amP').forEach(b => { b.textContent = '▶'; b.dataset.on = ''; }); } },
-  level: 0, tok: 0,
-  stop() { this.level = 0; this.tok++; if (this.fadeT) { clearInterval(this.fadeT); this.fadeT = null; } if (this.audio) { try { this.audio.pause(); } catch (e) {} this.audio = null; } },
+  stop() {
+    this.tok++; const m = this.src; this.src = null; const was = m || this.audio;
+    if (m) { try { const t = Audio3.ctx.currentTime; m.g.gain.cancelScheduledValues(0); m.g.gain.setTargetAtTime(0, t, 0.02); m.s.stop(t + 0.15); } catch (e) {} }
+    if (was) Audio3.unmute(); if (this.hold) { this.hold = false; if (G.running && G.paused) Audio3.suspend(); }
+    if (this.fadeT) { clearInterval(this.fadeT); this.fadeT = null; } if (this.audio) { try { this.audio.pause(); } catch (e) {} this.audio = null; }
+  },
   refreshUI() { const el = document.getElementById('mvpName'); if (el) el.textContent = this.url ? '♪ ' + this.name : 'Yüklü müzik yok'; const tr = document.getElementById('mvpTrim'); if (tr) tr.classList.toggle('hidden', !this.url); },
   bind() {
     const f = document.getElementById('mvpFile');
@@ -614,18 +644,20 @@ const Mic = {
     if (this.stream) return true;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { if (st) st.textContent = 'Bu tarayıcı mikrofonu desteklemiyor (HTTPS/dosya gerekir).'; return false; }
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
-      Audio3.init(); const c = Audio3.ctx; if (c.resume) c.resume();
-      const src = c.createMediaStreamSource(this.stream); this.an = c.createAnalyser(); this.an.fftSize = 1024; src.connect(this.an);   // çıkışa bağlı DEĞİL (geri besleme yok)
-      this.buf = new Float32Array(this.an.fftSize);
+      Audio3.session(true); this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+      Audio3.init(); if (!G.paused) Audio3.resume(); this.attach();
       this.timer = setInterval(() => this.tick(), 90);
       if (st) st.textContent = 'Mikrofon açık ✔ — konuş ya da ses çıkar, çubuk dolsun.';
       return true;
-    } catch (e) { this.stream = null; if (st) st.textContent = 'Mikrofon izni verilmedi / bulunamadı.'; S.micMode = 'off'; if (typeof UI !== 'undefined') UI.refreshSettings && UI.refreshSettings(); return false; }
+    } catch (e) { this.stream = null; Audio3.session(); if (st) st.textContent = 'Mikrofon izni verilmedi / bulunamadı.'; S.micMode = 'off'; if (typeof UI !== 'undefined') UI.refreshSettings && UI.refreshSettings(); return false; }
+  },
+  attach() {
+    const c = Audio3.ctx, src = c.createMediaStreamSource(this.stream); this.an = c.createAnalyser(); this.an.fftSize = 1024; src.connect(this.an);   // çıkışa bağlı DEĞİL (geri besleme yok)
+    this.buf = new Float32Array(this.an.fftSize);
   },
   stop() {
     if (this.timer) clearInterval(this.timer); this.timer = null;
-    if (this.stream) this.stream.getTracks().forEach(t => t.stop()); this.stream = null; this.an = null; this.level = 0;
+    if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; Audio3.session(); } this.an = null; this.level = 0;
     const b = document.getElementById('micBar'); if (b) b.style.width = '0';
   },
   tick() {
