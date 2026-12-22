@@ -57,7 +57,8 @@ const DEFAULT_SETTINGS = {
   voice: 'ptt', voiceVol: 1, killcam: 'on',   // sesli sohbet, ölüm kamerası
   autoRes: true,         // kare hızı düşerse çözünürlüğü kendiliğinden azalt
   audio3d: 'hrtf',       // ses konumu: 'hrtf' (3B kulaklık) | 'stereo' (hoparlör)
-  texStyle: 'retro',     // 'retro' (eski okul, piksel) veya 'modern'
+  texStyle: 'real',      // 'real' (gerçekçi: kabartma, yansıma, ayrıntılı harita) | 'modern' | 'retro' (eski okul, piksel)
+  texV: 2,
   layoutV: 3,
   sensV: 3,
 };
@@ -73,6 +74,7 @@ const Settings = {
         // hassasiyet ölçeği: eski ölçek 0.126°/birim, CS2 0.022°/birim -> eski değer x 5.73 = CS2 değeri
         if (!d.sensV) { if (typeof d.mouseSens === 'number') d.mouseSens = Math.max(0.05, Math.round(d.mouseSens * 5.73 * 100) / 100); d.sensV = 3; }
         else if (d.sensV === 2) { if (typeof d.mouseSens === 'number' && d.mouseSens <= 0.5) d.mouseSens = d.mouseSens === 0.17 ? 5.73 : Math.round(d.mouseSens / 0.1745 * 5.73 * 100) / 100; d.sensV = 3; }   // 2. sürümde ters çevrilmişti: düzelt
+        if (!d.texV) { d.texStyle = 'real'; d.texV = 2; }   // gerçekçi stil geldi: herkes bir kez yeni varsayılana geçer, sonra kendi seçimi korunur
         if (d.layoutV < 3) { if (d.fov === 74) d.fov = 66; d.layoutV = 3; }
         Object.assign(this.data, d);
       }

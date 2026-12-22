@@ -319,11 +319,45 @@ const MAP = (function () {
   };
   M.env = () => ENV[(M.info && M.info.theme) || 'desert'];
 
+  // site harfleri: siteye bakan en yakın iki duvar yüzü [sütun, satır, yönC, yönR, harf]
+  function letterFaces() {
+    const L = []; if (M.info.hidden) return L;
+    for (const s of ['A', 'B']) {
+      const cen = M.POS.site[s]; const [cc, cr] = w2c(cen.x, cen.z);
+      const cands = [];
+      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+        if (cell(c, r) !== s) continue;
+        for (const [dc, dr] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (cell(c + dc, r + dr) === '#') cands.push({ c, r, dc, dr, d: Math.hypot(c - cc, r - cr) });
+      }
+      cands.sort((a, b) => a.d - b.d);
+      const used = [];
+      for (const k of cands) {
+        if (used.length >= 2) break;
+        if (used.some(u => u.dc === k.dc && u.dr === k.dr)) continue;
+        used.push(k); L.push(Object.assign(k, { s }));
+      }
+    }
+    return L;
+  }
+  function addLetters() {
+    for (const k of letterFaces()) {
+      const p = c2w(k.c, k.r);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshLambertMaterial({ map: Tex.siteLetter(k.s), transparent: true, depthWrite: false }));
+      m.position.set(p.x + k.dc * 1.48, 3.1, p.z + k.dr * 1.48);
+      m.rotation.y = k.dr === -1 ? 0 : k.dr === 1 ? Math.PI : k.dc === -1 ? Math.PI / 2 : -Math.PI / 2;
+      group.add(m);
+    }
+  }
   let group = null;
   function build(scene) {
     if (group) {
       scene.remove(group);
-      group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } } });
+      group.traverse(o => { if (o.isMesh || o.isPoints) { o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); if (m.normalMap) m.normalMap.dispose(); m.dispose(); if (typeof RealTex !== 'undefined') RealTex.forget(m); } } });
+    }
+    M.real = null;
+    if (Tex.REAL) {      // gerçekçi stil: ayrıntılı geometri ve malzemeler (çarpışma kutuları aynı)
+      const R = RealMap.build({ M, W, H, cell, c2w, letterFaces: () => letterFaces().map(k => [k.c + k.dc, k.r + k.dr, -k.dc, -k.dr]) });
+      group = R.group; M.real = R; addLetters(); scene.add(group); return group;
     }
     const theme = M.info.theme;
     const mats = themeMats(theme), env = ENV[theme];
@@ -351,26 +385,7 @@ const MAP = (function () {
     }
     for (const k in mats) if (!B[k]) { if (mats[k].map) mats[k].map.dispose(); mats[k].dispose(); }
     // site harfleri: siteye bakan en yakın duvar yüzüne
-    if (!M.info.hidden) for (const s of ['A', 'B']) {
-      const cen = M.POS.site[s]; const [cc, cr] = w2c(cen.x, cen.z);
-      const cands = [];
-      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
-        if (cell(c, r) !== s) continue;
-        for (const [dc, dr] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (cell(c + dc, r + dr) === '#') cands.push({ c, r, dc, dr, d: Math.hypot(c - cc, r - cr) });
-      }
-      cands.sort((a, b) => a.d - b.d);
-      const used = [];
-      for (const k of cands) {
-        if (used.length >= 2) break;
-        if (used.some(u => u.dc === k.dc && u.dr === k.dr)) continue;
-        used.push(k);
-        const p = c2w(k.c, k.r);
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshLambertMaterial({ map: Tex.siteLetter(s), transparent: true, depthWrite: false }));
-        m.position.set(p.x + k.dc * 1.48, 3.1, p.z + k.dr * 1.48);
-        m.rotation.y = k.dr === -1 ? 0 : k.dr === 1 ? Math.PI : k.dc === -1 ? Math.PI / 2 : -Math.PI / 2;
-        group.add(m);
-      }
-    }
+    addLetters();
     const out = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: env.out }));
     out.rotation.x = -Math.PI / 2; out.position.y = -0.02; group.add(out);
     const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 12), new THREE.MeshBasicMaterial({ map: Tex.sky(env.sky), side: THREE.BackSide, fog: false, depthWrite: false }));

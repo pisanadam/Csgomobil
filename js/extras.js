@@ -38,6 +38,8 @@ const Skins = {
   matFor(base, id) {
     const k = base.uuid + ':' + id; if (this.mats[k]) return this.mats[k];
     const m = base.clone();
+    const gk = base.userData.gun;      // gerçekçi silah malzemesi: skin + kenar aşınması + metal/polimer dokusu
+    if (gk !== undefined) { m.map = this.textures[id]; if (gk === 2) m.color.setRGB(0.3, 0.12, 0.035); if (base.isMeshStandardMaterial) { m.roughness = Math.min(base.roughness, 0.42); m.metalness = base.metalness * 0.35; } m.onBeforeCompile = sh => GunModels.patch(sh, Math.min(gk, 1), 'vec4 skT = mapTexelToLinear( texture2D( map, vUv ) ); diffuseColor.rgb = mix( diffuseColor.rgb, skT.rgb, skT.a );'); m.customProgramCacheKey = () => 'skinmix'; this.mats[k] = m; return m; }
     if (base.map) { m.color = new THREE.Color(0x8a5a2c).convertSRGBToLinear(); } // ahşap: düz kahverengi zemin
     m.map = this.textures[id];
     m.onBeforeCompile = sh => {

@@ -389,7 +389,7 @@ body.mobile #adminBtn{left:auto;right:10px;top:192px}
       <div class="field"><label>Tarama Yardımı</label><div class="seg" data-set="sprayAssist" data-opts='[[0,"Kapalı"],[1,"Düşük"],[2,"Orta"],[3,"Yüksek"]]'></div></div>
       <div class="field"><label>Grafik</label><div class="seg" data-set="graphics" data-opts='[[0,"Düşük"],[1,"Orta"],[2,"Yüksek"]]' data-reload="1"></div></div>
       <div class="field"><label>Karakter Detayı</label><div class="seg" data-set="charQ" data-opts='[[0,"Basit"],[1,"Orta"],[2,"Yüksek"]]'></div></div>
-      <div class="field"><label>Doku Stili</label><div class="seg" data-set="texStyle" data-opts='[["retro","Retro"],["modern","Modern"]]' data-reload="1"></div></div>
+      <div class="field"><label>Doku Stili</label><div class="seg" data-set="texStyle" data-opts='[["real","Gerçekçi"],["modern","Modern"],["retro","Retro"]]' data-reload="1"></div></div>
       <div class="field"><label>Netlik (Çözünürlük)</label><div class="seg" data-set="sharp" data-opts='[[0,"Düşük"],[1,"Orta"],[2,"Yüksek"],[3,"Ultra"]]'></div></div>
     </div>
     <div class="row" style="margin-top:16px">
@@ -484,7 +484,7 @@ body.mobile #adminBtn{left:auto;right:10px;top:192px}
     <div class="menuGrid tabc hidden" data-tab="gfx">
       <div class="field"><label>Karakter Detayı</label><div class="seg" data-set="charQ" data-opts='[[0,"Basit (eski)"],[1,"Orta"],[2,"Yüksek"]]'></div><div style="font-size:12px;color:var(--dim)">Orta: yuvarlak hatlı, kasklı/yelekli yeni karakterler (hafif). Yüksek: daha pürüzsüz, gerçekçi ışık yansıması ve ek detaylar (sırt çantası, anten, armalar). Telefon ısınırsa Orta ya da Basit seç.</div></div>
       <div class="field"><label>Grafik Kalitesi</label><div class="seg" data-set="graphics" data-opts='[[0,"Düşük"],[1,"Orta"],[2,"Yüksek"]]' data-reload="1"></div><div style="font-size:12px;color:var(--dim)">Gölge/kalite değişiklikleri sonraki açılışta tam uygulanır.</div></div>
-      <div class="field"><label>Doku Stili</label><div class="seg" data-set="texStyle" data-opts='[["retro","Retro (eski okul)"],["modern","Modern"]]' data-reload="1"></div><div style="font-size:12px;color:var(--dim)">Değişiklik oyun yeniden açılınca uygulanır.</div></div>
+      <div class="field"><label>Doku Stili</label><div class="seg" data-set="texStyle" data-opts='[["real","Gerçekçi"],["modern","Modern"],["retro","Retro (eski okul)"]]' data-reload="1"></div><div style="font-size:12px;color:var(--dim)">Değişiklik oyun yeniden açılınca uygulanır.</div></div>
       <div class="field"><label>Netlik (Çözünürlük)</label><div class="seg" data-set="sharp" data-opts='[[0,"Düşük"],[1,"Orta"],[2,"Yüksek"],[3,"Ultra"]]'></div><div style="font-size:12px;color:var(--dim)">Yüksek = keskin görüntü. Telefon ısınır/kasarsa Orta seç.</div></div>
       <div class="field"><label>⚡ Otomatik performans</label><div class="seg" data-set="autoRes" data-opts='[[true,"Açık"],[false,"Kapalı"]]'></div><div style="font-size:12px;color:var(--dim)">Kare hızı düşerse çözünürlüğü kendiliğinden azaltır, toparlanınca geri yükseltir.</div></div>
       <div class="field"><label>Arayüz Stili</label><div class="seg" data-set="hudStyle" data-opts='[["modern","Modern"],["classic","Klasik (kehribar)"]]'></div></div>
@@ -705,7 +705,8 @@ const DEFAULT_SETTINGS = {
   voice: 'ptt', voiceVol: 1, killcam: 'on',   // sesli sohbet, ölüm kamerası
   autoRes: true,         // kare hızı düşerse çözünürlüğü kendiliğinden azalt
   audio3d: 'hrtf',       // ses konumu: 'hrtf' (3B kulaklık) | 'stereo' (hoparlör)
-  texStyle: 'retro',     // 'retro' (eski okul, piksel) veya 'modern'
+  texStyle: 'real',      // 'real' (gerçekçi: kabartma, yansıma, ayrıntılı harita) | 'modern' | 'retro' (eski okul, piksel)
+  texV: 2,
   layoutV: 3,
   sensV: 3,
 };
@@ -721,6 +722,7 @@ const Settings = {
         // hassasiyet ölçeği: eski ölçek 0.126°/birim, CS2 0.022°/birim -> eski değer x 5.73 = CS2 değeri
         if (!d.sensV) { if (typeof d.mouseSens === 'number') d.mouseSens = Math.max(0.05, Math.round(d.mouseSens * 5.73 * 100) / 100); d.sensV = 3; }
         else if (d.sensV === 2) { if (typeof d.mouseSens === 'number' && d.mouseSens <= 0.5) d.mouseSens = d.mouseSens === 0.17 ? 5.73 : Math.round(d.mouseSens / 0.1745 * 5.73 * 100) / 100; d.sensV = 3; }   // 2. sürümde ters çevrilmişti: düzelt
+        if (!d.texV) { d.texStyle = 'real'; d.texV = 2; }   // gerçekçi stil geldi: herkes bir kez yeni varsayılana geçer, sonra kendi seçimi korunur
         if (d.layoutV < 3) { if (d.fov === 74) d.fov = 66; d.layoutV = 3; }
         Object.assign(this.data, d);
       }
@@ -1392,7 +1394,7 @@ const Tex = (function () {
       ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
     }
   }
-  const RETRO = (typeof S !== 'undefined') && S.texStyle === 'retro';
+  const RETRO = (typeof S !== 'undefined') && S.texStyle === 'retro', REAL = (typeof S !== 'undefined') && S.texStyle === 'real';   // stil açılışta sabitlenir
   // Eski okul görünüm: düşük çözünürlük, sınırlı renk, sıralı titreşim (dither), daha doygun ve kontrastlı
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   function retroize(src, size, keepAlpha) {
@@ -1640,7 +1642,711 @@ const Tex = (function () {
     noise(x, S, S, 14, r);
     return toTex(c);
   }
-  return { RETRO, brick, sandstone, plaster, ground, tiles, crate, metal, concrete, siteLetter, sky, soft, smokePuff, muzzle, bulletHole, camo };
+  return { RETRO, REAL, brick, sandstone, plaster, ground, tiles, crate, metal, concrete, siteLetter, sky, soft, smokePuff, muzzle, bulletHole, camo };
+})();
+
+</script>
+<script>
+// Gerçekçi yüzeyler: her malzeme için renk + kabartma (normal) + pürüzlülük piksel piksel üretilir (harici görsel yok)
+//  - Grafik Düşük : ışık/kabartma dokuya "pişirilir", ucuz Lambert malzeme
+//  - Orta / Yüksek: MeshStandard + normal harita; Yüksek'te 1024 px doku ve çevre yansıması
+'use strict';
+const RealTex = (function () {
+  const Q = () => (typeof S !== 'undefined' ? S.graphics : 1);
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const hex = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
+  // her girdi ayrı ayrı karıştırılır (yoksa ardışık sayılar çizgi hâlinde dizilir)
+  function hash(a, b, c) { let h = 0x9e3779b9 | 0; h = Math.imul(h ^ (a | 0), 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h ^ (b | 0), 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h ^ ((c || 0) | 0), 0x27d4eb2f); h ^= h >>> 13; h = Math.imul(h, 0x165667b1); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+
+  // ---------- döşenebilir gürültü alanları (önbellekli) ----------
+  const fields = new Map();
+  function octave(out, N, cx, cy, seed, amp) {
+    const gx = new Int32Array(N), gx1 = new Int32Array(N), fx = new Float32Array(N);
+    for (let x = 0; x < N; x++) { const u = x / N * cx, i = Math.floor(u), f = u - i; gx[x] = i % cx; gx1[x] = (i + 1) % cx; fx[x] = f * f * (3 - 2 * f); }
+    const g = new Float32Array(cx * cy); for (let i = 0; i < g.length; i++) g[i] = hash(i, seed, 7);
+    for (let y = 0; y < N; y++) {
+      const v = y / N * cy, j = Math.floor(v), f0 = v - j, f = f0 * f0 * (3 - 2 * f0), a = (j % cy) * cx, b = ((j + 1) % cy) * cx, o = y * N;
+      for (let x = 0; x < N; x++) {
+        const i0 = gx[x], i1 = gx1[x], t = fx[x];
+        const p = g[a + i0] + (g[a + i1] - g[a + i0]) * t, q = g[b + i0] + (g[b + i1] - g[b + i0]) * t;
+        out[o + x] += (p + (q - p) * f) * amp;
+      }
+    }
+  }
+  // cx, cy: ilk oktavdaki hücre sayısı (farklı verilirse uzamış desen: akıntı, ahşap damarı)
+  function fbm(N, cx, cy, oct, seed, gain) {
+    const k = [N, cx, cy, oct, seed, gain].join(); if (fields.has(k)) return fields.get(k);
+    const o = new Float32Array(N * N); let a = 1, tot = 0; gain = gain || 0.5;
+    for (let i = 0; i < oct; i++) { const nx = cx << i, ny = cy << i; if (nx > N || ny > N) break; octave(o, N, nx, ny, seed * 31 + i, a); tot += a; a *= gain; }
+    // 0..1 aralığına yay (ortalama ~0.5)
+    let lo = 1e9, hi = -1e9; for (let i = 0; i < o.length; i++) { o[i] /= tot; if (o[i] < lo) lo = o[i]; if (o[i] > hi) hi = o[i]; }
+    const s = 1 / (hi - lo); for (let i = 0; i < o.length; i++) o[i] = (o[i] - lo) * s;
+    fields.set(k, o); return o;
+  }
+
+  // ---------- yüzey tamponu ----------
+  function surf(N, base, rough) {
+    const n = N * N, s = { N, H: new Float32Array(n), R: new Float32Array(n), G: new Float32Array(n), B: new Float32Array(n), A: new Float32Array(n).fill(rough === undefined ? 0.9 : rough) };
+    if (base) { s.R.fill(base[0]); s.G.fill(base[1]); s.B.fill(base[2]); }
+    return s;
+  }
+  const mul = (s, i, k) => { s.R[i] *= k; s.G[i] *= k; s.B[i] *= k; };
+  const lerpC = (s, i, c, t) => { s.R[i] += (c[0] - s.R[i]) * t; s.G[i] += (c[1] - s.G[i]) * t; s.B[i] += (c[2] - s.B[i]) * t; };
+  // taş/çakıl serp
+  function pebbles(s, count, r0, r1, seed, cols, hs) {
+    const N = s.N;
+    for (let k = 0; k < count; k++) {
+      const cx = hash(k, seed, 1) * N, cy = hash(k, seed, 2) * N, q = hash(k, seed, 3), r = r0 + (r1 - r0) * q * q * q, e = 0.65 + hash(k, seed, 4) * 0.35, an = hash(k, seed, 5) * 3.14, ca = Math.cos(an), sa = Math.sin(an);
+      const c = cols[Math.floor(hash(k, seed, 6) * cols.length)], t = 0.8 + hash(k, seed, 8) * 0.4, R = Math.ceil(r) + 1;
+      for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+        const a = (x * ca + y * sa) / r, b = (-x * sa + y * ca) / (r * e), d = a * a + b * b, i = ((Math.floor(cy) + y + N) % N) * N + (Math.floor(cx) + x + N) % N;
+        if (d < 1) { const h = Math.sqrt(1 - d); s.H[i] += h * hs * r; const m = sm(0, 0.35, h); s.R[i] = mix(s.R[i], c[0] * t, m); s.G[i] = mix(s.G[i], c[1] * t, m); s.B[i] = mix(s.B[i], c[2] * t, m); }
+        else if (d < 1.7) mul(s, i, 0.8 + 0.2 * (d - 1) / 0.7);
+      }
+    }
+  }
+  // örgü (taş blok, tuğla, plaka): her pikselin blok kimliği ve kenara uzaklığı
+  function courses(N, rows, wMin, wMax, seed, warp, warpAmt) {
+    const id = new Int32Array(N * N), ed = new Float32Array(N * N), bh = N / rows, J = [];
+    for (let r = 0; r < rows; r++) {
+      const w = []; let t = 0;
+      if (wMin === wMax) { const n = Math.round(rows / wMin); for (let i = 0; i < n; i++) w.push(1); t = n; }
+      else while (t < rows) { const q = wMin + hash(r, w.length, seed) * (wMax - wMin); w.push(q); t += q; }
+      const off = wMin === wMax ? (r % 2 ? 0.5 / w.length : 0) * N : hash(r, 99, seed) * N, row = { i: new Int16Array(N), d: new Float32Array(N) };
+      let x0 = 0; w.forEach((q, k) => { const x1 = x0 + q / t * N; for (let x = Math.ceil(x0); x < x1; x++) { const xx = Math.floor(x + off) % N; row.i[xx] = k; row.d[xx] = Math.min(x - x0, x1 - x); } x0 = x1; });
+      J.push(row);
+    }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x, k = warp ? (warp[i] - 0.5) * warpAmt : 0, k2 = warp ? (warp[(i + N * 37 + 91) % (N * N)] - 0.5) * warpAmt : 0;
+      const yy = (y + k + N) % N, xx = Math.floor(x + k2 + N) % N, r = Math.min(rows - 1, Math.floor(yy / bh)), fy = yy - r * bh;
+      id[i] = r * 64 + J[r].i[xx]; ed[i] = Math.min(fy, bh - fy, J[r].d[xx]);
+    }
+    return { id, ed };
+  }
+  function cracks(s, seed, dens, depth, w) {
+    const N = s.N, a = fbm(N, 4, 4, 5, seed, 0.55), b = fbm(N, 3, 3, 3, seed + 5);
+    for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - 0.5), m = sm(1 - dens, 1 - dens + 0.12, b[i]); if (d < w && m > 0) { const t = (1 - d / w) * m; s.H[i] -= t * depth; mul(s, i, 1 - 0.55 * t); } }
+  }
+
+  // ---------- yüzeyler ----------
+  const P = {
+    // kumtaşı blok duvar
+    blocks(N, o) {
+      const s = surf(N, null, 0.92), base = hex(o.base), mort = hex(o.mortar), n = fbm(N, 6, 6, 6, o.seed), f = fbm(N, 32, 32, 4, o.seed + 2, 0.6), st = fbm(N, 3, 3, 4, o.seed + 3), dr = fbm(N, 24, 3, 4, o.seed + 4), px = N / 512;
+      const { id, ed } = courses(N, o.rows, o.wMin, o.wMax, o.seed, f, 5 * px);
+      for (let i = 0; i < n.length; i++) {
+        const t = hash(id[i], o.seed, 3), t2 = hash(id[i], o.seed, 4), e = ed[i] / px - 1.2, chip = sm(0.62, 0.8, n[(i * 7 + id[i] * 331) % n.length]) * sm(16, 3, e);
+        const h = sm(0, o.bevel || 5, e - chip * 7);
+        s.H[i] = h * (5 + t2 * 2.2) + (f[i] - 0.5) * 2.6 * h + (n[i] - 0.5) * 2.4 - chip * 1.5;
+        const k = (0.8 + 0.36 * t) * (0.82 + 0.34 * n[i]) * (0.9 + 0.2 * f[i]);
+        s.R[i] = base[0] * k * (1 + (t2 - 0.5) * 0.06); s.G[i] = base[1] * k; s.B[i] = base[2] * k * (1 - (t2 - 0.5) * 0.1);
+        lerpC(s, i, mort, (1 - h) * 0.75); mul(s, i, 1 - 0.13 * sm(0.45, 0.9, st[i]) * (0.5 + dr[i])); if (chip > 0.3) mul(s, i, 1.1);
+      }
+      if (o.crack !== 0) cracks(s, o.seed + 8, 0.35, 3, 0.006);
+      return s;
+    },
+    // sıva: yer yer dökülmüş, altından tuğla görünür
+    plaster(N, o) {
+      const s = surf(N, null, 0.93), base = hex(o.base), brick = hex(o.brick || 0x9a5a3e), mort = hex(0x9c8f7c), px = N / 1024;      // bu doku 8 m'yi kaplar (tekrar daha az görünür)
+      const n = fbm(N, 6, 6, 6, o.seed), f = fbm(N, 80, 80, 3, o.seed + 1, 0.6), m = fbm(N, 5, 5, 6, o.seed + 2, 0.52), dr = fbm(N, 80, 4, 4, o.seed + 3), sw = fbm(N, 20, 52, 3, o.seed + 6);
+      const { id, ed } = courses(N, 40, 2, 2, o.seed, f, 4 * px), th = o.bare === undefined ? 0.7 : o.bare;
+      for (let i = 0; i < n.length; i++) {
+        const k = (0.84 + 0.28 * n[i]) * (0.95 + 0.1 * f[i]) * (1 - 0.24 * sm(0.55, 0.95, dr[i]) * n[i]), a = sm(th, th + 0.012, m[i]);
+        const pr = base[0] * k, pg = base[1] * k * (1 - 0.03 * dr[i]), pb = base[2] * k * (1 - 0.07 * dr[i]);
+        if (a <= 0) { s.R[i] = pr; s.G[i] = pg; s.B[i] = pb; s.H[i] = 9 + (sw[i] - 0.5) * 2.2 + (f[i] - 0.5) * 0.9; const nr = sm(th - 0.05, th, m[i]); mul(s, i, 1 - 0.12 * nr); }
+        else {
+          const h = sm(0.6, 3.5, ed[i] / px), t = hash(id[i], o.seed, 9), kb = (0.7 + 0.5 * t) * (0.8 + 0.4 * f[i]);
+          const br = mix(mort[0], brick[0] * kb, h), bg = mix(mort[1], brick[1] * kb, h), bb = mix(mort[2], brick[2] * kb, h);
+          s.R[i] = mix(pr, br, a); s.G[i] = mix(pg, bg, a); s.B[i] = mix(pb, bb, a); s.H[i] = mix(9, 1 + h * 3 + f[i], a);
+        }
+      }
+      cracks(s, o.seed + 8, 0.5, 2.5, 0.0045);
+      return s;
+    },
+    brick(N, o) {
+      const s = surf(N, null, 0.9), base = hex(o.base), mort = hex(o.mortar || 0xa59a8a), px = N / 512, f = fbm(N, 36, 36, 4, o.seed, 0.6), n = fbm(N, 4, 4, 5, o.seed + 1), dr = fbm(N, 28, 2, 4, o.seed + 4);
+      const { id, ed } = courses(N, 32, 2, 2, o.seed, f, 3 * px);
+      for (let i = 0; i < f.length; i++) {
+        const h = sm(0.5, 2.6, ed[i] / px + (f[i] - 0.5)), t = hash(id[i], o.seed, 1), t2 = hash(id[i], o.seed, 2), k = (0.62 + 0.55 * t) * (0.82 + 0.36 * f[i]);
+        s.R[i] = base[0] * k * (1 + (t2 - 0.5) * 0.16); s.G[i] = base[1] * k; s.B[i] = base[2] * k * (1 + (t2 - 0.5) * 0.2);
+        lerpC(s, i, mort, (1 - h) * 0.85); s.H[i] = h * (2.6 + t2 * 1.2) + (f[i] - 0.5) * 1.4; mul(s, i, (0.86 + 0.26 * n[i]) * (1 - 0.22 * sm(0.55, 0.95, dr[i])));
+      }
+      return s;
+    },
+    sand(N, o) {
+      const s = surf(N, null, 0.97), base = hex(o.base), dark = hex(o.dark), n = fbm(N, 4, 4, 6, o.seed), w = fbm(N, 3, 3, 3, o.seed + 1), g = fbm(N, 128, 128, 2, o.seed + 2, 0.8), px = N / 512;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x, rp = Math.sin((y / N * 26 + w[i] * 5) * 6.2832) * sm(0.35, 0.75, n[i]);
+        s.H[i] = n[i] * 9 + rp * (o.ripple === undefined ? 0.55 : o.ripple) + (g[i] - 0.5) * 1.1;
+        const k = (0.86 + 0.22 * n[i]) * (0.9 + 0.2 * g[i]) * (1 + rp * 0.03), t = sm(0.62, 0.25, w[i]) * 0.55;
+        s.R[i] = mix(base[0], dark[0], t) * k; s.G[i] = mix(base[1], dark[1], t) * k; s.B[i] = mix(base[2], dark[2], t) * k;
+      }
+      pebbles(s, o.stones === undefined ? 420 : o.stones, 1 * px, 5.5 * px, o.seed, (o.cols || [0x9a8462, 0x7c6a50, 0xb8a27c, 0x6f6252]).map(hex), 0.75);
+      return s;
+    },
+    // taş döşeme
+    paving(N, o) {
+      const s = surf(N, null, 0.8), base = hex(o.base), fill = hex(o.fill), px = N / 512, n = fbm(N, 5, 5, 6, o.seed), f = fbm(N, 40, 40, 3, o.seed + 1, 0.6), m = fbm(N, 3, 3, 4, o.seed + 2);
+      const { id, ed } = courses(N, o.rows, o.wMin || 1, o.wMax || 1.9, o.seed, f, (o.warp || 4) * px);
+      for (let i = 0; i < n.length; i++) {
+        const t = hash(id[i], o.seed, 1), t2 = hash(id[i], o.seed, 2), e = ed[i] / px - 1.5, h = sm(0, 5, e), k = (0.78 + 0.36 * t) * (0.84 + 0.32 * n[i]) * (0.93 + 0.14 * f[i]);
+        s.R[i] = base[0] * k * (1 + (t2 - 0.5) * 0.08); s.G[i] = base[1] * k; s.B[i] = base[2] * k * (1 - (t2 - 0.5) * 0.08);
+        const du = sm(0.55, 0.8, m[i]) * 0.55; lerpC(s, i, fill, Math.max((1 - h) * 0.85, du)); s.A[i] = mix(0.72 + 0.2 * n[i], 0.96, Math.max(1 - h, du));
+        s.H[i] = h * (3.6 + t2 * 1.8) + (n[i] - 0.5) * 2 * h + (f[i] - 0.5) * 0.7;
+      }
+      cracks(s, o.seed + 8, 0.45, 2.2, 0.005); pebbles(s, 90, px, 3 * px, o.seed + 1, [fill, base], 0.6);
+      return s;
+    },
+    concrete(N, o) {
+      const s = surf(N, null, 0.88), base = hex(o.base), n = fbm(N, 4, 4, 7, o.seed), f = fbm(N, 64, 64, 3, o.seed + 1, 0.7), dr = fbm(N, 26, 2, 4, o.seed + 2), m = fbm(N, 2, 2, 5, o.seed + 3), px = N / 512, c = o.seam ? N / o.seam : 0;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x, k = (0.78 + 0.4 * n[i]) * (0.94 + 0.12 * f[i]) * (o.floor ? 1 : 1 - 0.3 * sm(0.55, 0.95, dr[i])) * (1 - 0.2 * sm(0.6, 0.85, m[i]));
+        s.R[i] = base[0] * k; s.G[i] = base[1] * k; s.B[i] = base[2] * k; s.H[i] = 5 + (n[i] - 0.5) * 3 + (f[i] - 0.5) * 1.1;
+        if (c) { const dx = Math.min(x % c, c - x % c), dy = Math.min(y % c, c - y % c), d = Math.min(dx, dy) / px, h = sm(0.8, 3, d); s.H[i] -= (1 - h) * 4; mul(s, i, 0.55 + 0.45 * h); }
+        if (o.wet) s.A[i] = mix(0.9, 0.32, sm(0.55, 0.72, m[i]));
+      }
+      for (let k = 0; k < 160; k++) { const cx = Math.floor(hash(k, o.seed, 1) * N), cy = Math.floor(hash(k, o.seed, 2) * N), r = (0.7 + hash(k, o.seed, 3) * 1.8) * px, R = Math.ceil(r); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y < r * r) { const i = ((cy + y + N) % N) * N + (cx + x + N) % N; s.H[i] -= 2; mul(s, i, 0.7); } }   // hava kabarcıkları
+      cracks(s, o.seed + 8, 0.5, 3, 0.005);
+      return s;
+    },
+    // ahşap: yatay tahtalar (u = damar yönü)
+    wood(N, o) {
+      const s = surf(N, null, 0.78), a = hex(o.light), b = hex(o.dark), g = fbm(N, 2, 48, 4, o.seed, 0.62), f = fbm(N, 4, 160, 2, o.seed + 1, 0.7), n = fbm(N, 3, 3, 5, o.seed + 2), bh = N / o.planks, px = N / 512;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x, p = Math.floor(y / bh), fy = y - p * bh, d = Math.min(fy, bh - fy) / px, sh = Math.floor(hash(p, o.seed, 1) * N), j = y * N + (x + sh) % N, t = hash(p, o.seed, 2);
+        const ring = Math.abs(((g[j] * 7 + (fy / bh) * 1.6) % 1) - 0.5) * 2, w = clamp(ring * 0.55 + f[j] * 0.5, 0, 1), h = sm(0.4, 3, d), k = (0.76 + 0.4 * t) * (0.82 + 0.3 * n[i]);
+        s.R[i] = mix(b[0], a[0], w) * k; s.G[i] = mix(b[1], a[1], w) * k; s.B[i] = mix(b[2], a[2], w) * k; mul(s, i, 0.35 + 0.65 * h);
+        s.H[i] = h * 3.5 + w * 1.3 + t * 0.8; s.A[i] = 0.68 + 0.22 * (1 - w);
+      }
+      return s;
+    },
+    // oluklu sac: boya + pas
+    sheet(N, o) {
+      const s = surf(N, null, 0.5), base = hex(o.base), rust = hex(0x6b3a1e), rust2 = hex(0x3d2416), n = fbm(N, 4, 4, 7, o.seed, 0.56), dr = fbm(N, 48, 3, 4, o.seed + 1), f = fbm(N, 64, 64, 3, o.seed + 2), px = N / 512, W = N / (o.ribs || 14);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x, u = (x % W) / W, tr = sm(0.06, 0.2, u) * sm(0.62, 0.48, u), r = sm(0.6, 0.74, n[i] * 0.72 + dr[i] * 0.34), k = (0.88 + 0.2 * n[i]) * (0.96 + 0.08 * f[i]);
+        s.H[i] = tr * W * 0.16 / px * 1.2 + (f[i] - 0.5) * (0.3 + r * 2) - r * 0.8; s.R[i] = base[0] * k; s.G[i] = base[1] * k; s.B[i] = base[2] * k;
+        lerpC(s, i, f[i] > 0.5 ? rust : rust2, r * 0.9); mul(s, i, 1 - 0.18 * sm(0.5, 0.9, dr[i])); s.A[i] = mix(0.42 + 0.2 * n[i], 0.95, r);
+      }
+      return s;
+    },
+    snow(N, o) {
+      const s = surf(N, null, 0.85), a = hex(o.base), b = hex(o.shade), n = fbm(N, 3, 3, 6, o.seed, 0.45), g = fbm(N, 128, 128, 2, o.seed + 1, 0.8), w = fbm(N, 5, 9, 4, o.seed + 2);
+      for (let i = 0; i < n.length; i++) { const t = clamp(n[i] * 0.7 + w[i] * 0.4, 0, 1), k = 0.96 + 0.06 * g[i]; s.R[i] = mix(b[0], a[0], t) * k; s.G[i] = mix(b[1], a[1], t) * k; s.B[i] = mix(b[2], a[2], t) * k; s.H[i] = n[i] * 13 + w[i] * 5 + g[i] * 0.8; s.A[i] = 0.8 - 0.25 * sm(0.9, 1, g[i]); }
+      if (o.dirt) { const m = fbm(N, 2, 2, 5, o.seed + 5), d = hex(o.dirt); for (let i = 0; i < n.length; i++) { const t = sm(0.62, 0.78, m[i]); lerpC(s, i, d, t * 0.8); s.H[i] -= t * 3; } }
+      return s;
+    },
+    roof(N, o) {
+      const s = surf(N, null, 0.85), base = hex(o.base), n = fbm(N, 4, 4, 5, o.seed), f = fbm(N, 48, 48, 3, o.seed + 1), c = N / 12, r = N / 10;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, u = (x % c) / c, v = (y % r) / r, t = hash(Math.floor(x / c), Math.floor(y / r), o.seed), h = Math.sin(u * Math.PI) * 9 + (1 - v) * 5, k = (0.7 + 0.45 * t) * (0.8 + 0.3 * n[i]) * (0.6 + 0.4 * sm(0, 0.12, v)); s.R[i] = base[0] * k; s.G[i] = base[1] * k; s.B[i] = base[2] * k; s.H[i] = h + f[i] * 1.2; }
+      return s;
+    },
+  };
+
+  // ---------- tampon -> doku ----------
+  function tex(data, N, srgb) {
+    const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Q() >= 2 ? 8 : 4;
+    if (srgb) t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; return t;
+  }
+  function build(kind, o) {
+    const q = Q(), N = (q >= 2 && !o.small) || (q >= 1 && kind === 'plaster') ? 1024 : 512, s = P[kind](N, o), n = N * N, hs = (o.str || 1) * (N / 512) * 0.42;
+    const alb = new Uint8Array(n * 4), nor = q >= 1 ? new Uint8Array(n * 4) : null; let avg = 0;
+    // alçak bölgelere kir/gölge (kavite)
+    for (let y = 0; y < N; y++) {
+      const ym = ((y - 1 + N) % N) * N, yp = ((y + 1) % N) * N, y0 = y * N, ym4 = ((y - 5 + N) % N) * N, yp4 = ((y + 5) % N) * N;
+      for (let x = 0; x < N; x++) {
+        const i = y0 + x, xm = (x - 1 + N) % N, xp = (x + 1) % N, h = s.H[i];
+        const dx = (s.H[y0 + xm] - s.H[y0 + xp]) * hs, dy = (s.H[ym + x] - s.H[yp + x]) * hs, l = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+        const cav = (s.H[ym4 + x] + s.H[yp4 + x] + s.H[y0 + (x - 5 + N) % N] + s.H[y0 + (x + 5) % N]) * 0.25 - h; let k = 1 - clamp(cav * 0.055, -0.1, 0.4);
+        if (!nor) k *= clamp(0.55 + 0.45 * ((dx * 0.35 + dy * 0.6 + 0.75) * l) / 0.75, 0.45, 1.35);     // düşük kalite: ışığı dokuya pişir
+        const j = i * 4, r = clamp(s.R[i] * k, 0, 1), g = clamp(s.G[i] * k, 0, 1), b = clamp(s.B[i] * k, 0, 1);
+        alb[j] = r * 255; alb[j + 1] = g * 255; alb[j + 2] = b * 255; alb[j + 3] = nor ? clamp(s.A[i], 0.05, 1) * 255 : 255; avg += r * r * 0.3 + g * g * 0.5 + b * b * 0.2;
+        if (nor) { nor[j] = (dx * l * 0.5 + 0.5) * 255; nor[j + 1] = (dy * l * 0.5 + 0.5) * 255; nor[j + 2] = (l * 0.5 + 0.5) * 255; nor[j + 3] = 255; }
+      }
+    }
+    return { map: tex(alb, N, true), normalMap: nor ? tex(nor, N, false) : null, avg: avg / n };
+  }
+
+  // ---------- malzemeler ----------
+  const envMats = new Set(); let envTex = null;
+  function regEnv(m, k) { m.envMapIntensity = k === undefined ? 1 : k; m.envMap = envTex; envMats.add(m); return m; }
+  function forget(m) { envMats.delete(m); }
+  function setEnv(t) { envTex = t; for (const m of envMats) { if (!m.envMap !== !t) m.needsUpdate = true; m.envMap = t; } if (typeof Skins !== 'undefined') for (const k in Skins.mats) { const m = Skins.mats[k]; if (m.isMeshStandardMaterial) { if (!m.envMap !== !t) m.needsUpdate = true; m.envMap = t; } } }
+  // dokunun alfa kanalı pürüzlülüktür; uzaktan tekrar deseni görünmesin diye aynı doku çok büyük ölçekte ikinci kez karıştırılır
+  function patch(m, avg) {
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uAvg = { value: Math.sqrt(avg) };
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uAvg;\nvoid main() {')
+        .replace('#include <map_fragment>', `vec4 tx = texture2D( map, vUv ); float rTex = tx.a; tx = mapTexelToLinear( tx );
+          vec3 mc = texture2D( map, vUv * 0.137 + 0.31, 1.0 ).rgb; float ml = clamp( dot( mc, vec3( 0.34 ) ) / uAvg, 0.55, 1.5 );
+          diffuseColor.rgb *= tx.rgb * mix( 1.0, ml, 0.55 );`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * rTex;')
+        .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectSpecular *= clamp( vColor.g * vColor.g, 0.0, 1.0 );');   // karanlık köşe/tünel gökyüzünü yansıtmasın
+    };
+    m.customProgramCacheKey = () => 'realsurf';
+    return m;
+  }
+  function material(kind, o) {
+    const t = build(kind, o), q = Q();
+    if (q < 1) return new THREE.MeshLambertMaterial({ map: t.map, vertexColors: true });
+    const m = patch(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, vertexColors: true, roughness: o.rough || 1, metalness: o.metal || 0 }), t.avg);
+    const ns = o.nScale || 1; m.normalScale.set(ns, ns);
+    if (q >= 2 || o.metal) regEnv(m, q >= 2 ? 0.55 : 0.9);
+    return m;
+  }
+  // desensiz, köşe renkli malzeme (dekor)
+  function plain(o) {
+    const q = Q(), p = Object.assign({ vertexColors: true }, o.extra || {});
+    if (q < 1) return new THREE.MeshLambertMaterial(p);
+    const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: o.rough === undefined ? 0.75 : o.rough, metalness: o.metal || 0 }, p));
+    if (q >= 2 || o.metal || o.rough < 0.4) regEnv(m, o.env === undefined ? 0.7 : o.env);
+    return m;
+  }
+
+  // ---------- gökyüzü: bulutlar, güneş, ufuk pusu ----------
+  function sky(o, sun) {
+    const W = Q() >= 1 ? 1024 : 512, Hh = W / 2, N = 512, c1 = fbm(N, 3, 3, 7, o.seed, 0.55), c2 = fbm(N, 5, 5, 6, o.seed + 3, 0.5), d = new Uint8Array(W * Hh * 4);
+    const top = hex(o.top), mid = hex(o.mid), hor = hex(o.hor), gr = hex(o.ground), cl = hex(o.cloud || 0xffffff), cs = hex(o.cloudShade || 0x9aa7b8), sl = Math.hypot(sun.x, sun.y, sun.z), sx = sun.x / sl, sy = sun.y / sl, sz = sun.z / sl;
+    const smp = (f, u, v) => { u = ((u % 1) + 1) % 1 * N; v = ((v % 1) + 1) % 1 * N; const x0 = Math.floor(u), y0 = Math.floor(v), fx = u - x0, fy = v - y0, x1 = (x0 + 1) % N, y1 = (y0 + 1) % N; return mix(mix(f[y0 % N * N + x0 % N], f[y0 % N * N + x1], fx), mix(f[y1 * N + x0 % N], f[y1 * N + x1], fx), fy); };
+    for (let y = 0; y < Hh; y++) {
+      const v = (y + 0.5) / Hh, th = (1 - v) * Math.PI, Y = Math.cos(th), sT = Math.sin(th);       // satır 0 = alt
+      for (let x = 0; x < W; x++) {
+        const ph = (x + 0.5) / W * Math.PI * 2, X = -Math.cos(ph) * sT, Z = Math.sin(ph) * sT, j = (y * W + x) * 4; let r, g, b;
+        if (Y <= 0) { const t = sm(0, -0.12, Y); r = mix(hor[0], gr[0], t); g = mix(hor[1], gr[1], t); b = mix(hor[2], gr[2], t); }
+        else {
+          const t = Math.pow(Y, 0.55), a = sm(0, 0.42, t), e = sm(0.4, 1, t); r = mix(mix(hor[0], mid[0], a), top[0], e); g = mix(mix(hor[1], mid[1], a), top[1], e); b = mix(mix(hor[2], mid[2], a), top[2], e);
+          const sd = Math.max(0, X * sx + Y * sy + Z * sz), gl = Math.pow(sd, 260) * 0.9 + Math.pow(sd, 12) * 0.2 * (o.glow === undefined ? 1 : o.glow);
+          const k = 1 / (Y + 0.12), u = X * k * 0.115 + 0.2, w = Z * k * 0.115 + 0.4, n = smp(c1, u, w), n2 = smp(c2, u * 2.3, w * 2.3), den = n * 0.72 + n2 * 0.28, cov = o.cover;
+          let ca = sm(cov, cov + o.soft, den) * sm(0.015, 0.2, Y);
+          const lit = clamp(0.5 + (smp(c1, u, w) - smp(c1, u + sx * 0.012, w + sz * 0.012)) * 7 + sd * 0.25, 0, 1);
+          r += gl; g += gl * 0.95; b += gl * 0.82; ca *= o.op || 0.92;
+          r = mix(r, mix(cs[0], cl[0], lit) + gl * 0.3, ca); g = mix(g, mix(cs[1], cl[1], lit) + gl * 0.28, ca); b = mix(b, mix(cs[2], cl[2], lit) + gl * 0.24, ca);
+          if (o.disc !== false && sd > 0.99965) { const q = sm(0.99965, 0.9999, sd) * (1 - ca * 0.8); r = mix(r, 1, q); g = mix(g, 1, q); b = mix(b, 0.96, q); }
+        }
+        d[j] = clamp(r, 0, 1) * 255; d[j + 1] = clamp(g, 0, 1) * 255; d[j + 2] = clamp(b, 0, 1) * 255; d[j + 3] = 255;
+      }
+    }
+    const t = new THREE.DataTexture(d, W, Hh, THREE.RGBAFormat, THREE.UnsignedByteType); t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; return t;
+  }
+  // gökyüzünden yansıma haritası (metal, cam, silahlar için)
+  const envCache = {};
+  function makeEnv(renderer, key, skyTex, sun, ground) {
+    if (envCache[key]) return envCache[key];
+    const sc = new THREE.Scene(), a = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide })); sc.add(a);
+    const l = Math.hypot(sun.x, sun.y, sun.z), sp = new THREE.Mesh(new THREE.SphereGeometry(3.2, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(30, 27, 22) })); sp.position.set(sun.x / l * 42, sun.y / l * 42, sun.z / l * 42); sc.add(sp);
+    // çevredeki duvarların kabaca yansıması: metal yüzeyde koyu/açık bantlar oluşturur
+    const gm = new THREE.MeshBasicMaterial({ color: new THREE.Color(ground).convertSRGBToLinear().multiplyScalar(0.75), side: THREE.DoubleSide }), gd = new THREE.Mesh(new THREE.CircleGeometry(48, 24), gm); gd.rotation.x = -Math.PI / 2; gd.position.y = -4; sc.add(gd);
+    const wm = new THREE.MeshBasicMaterial({ color: new THREE.Color(ground).convertSRGBToLinear().multiplyScalar(0.28) }); for (let i = 0; i < 6; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(13 + (i % 3) * 6, 9 + (i % 2) * 7, 2), wm), an = i * 1.05 + 0.3; w.position.set(Math.cos(an) * 26, 1, Math.sin(an) * 26); w.lookAt(0, 1, 0); sc.add(w); }
+    const pm = new THREE.PMREMGenerator(renderer), tm = renderer.toneMapping, ac = renderer.autoClear; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = true;
+    const rt = pm.fromScene(sc, 0.02, 0.1, 100); renderer.toneMapping = tm; renderer.autoClear = ac; pm.dispose();
+    return (envCache[key] = rt.texture);
+  }
+  function freeFields() { fields.clear(); }
+  return { material, plain, sky, makeEnv, setEnv, regEnv, forget, freeFields, get env() { return envTex; }, hash, hex, sm, mix, clamp };
+})();
+
+</script>
+<script>
+// Gerçekçi harita görseli: ızgaradan ayrıntılı geometri üretir. ÇARPIŞMA DEĞİŞMEZ (M.boxes aynen kalır);
+// buradaki her şey görseldir: gövde hizasında duvardan en fazla birkaç cm taşar, büyük parçalar baş üstündedir.
+'use strict';
+const RealMap = (function () {
+  const TH = {
+    desert: {
+      sun: [62, 74, 36], sunCol: 0xffe3b8, sunI: 2.7, hemiSky: 0xa9c8ee, hemiGr: 0xa89478, hemiI: 0.62, fog: 0xd9c7a6, fogN: 55, fogF: 340, exp: 0.98,
+      sky: { seed: 5, top: 0x2f69b3, mid: 0x7fb0dc, hor: 0xe3d6bb, ground: 0xb59a6c, cover: 0.56, soft: 0.3, op: 0.8, cloudShade: 0xb4b9c4 },
+      mats: {
+        wall0: ['blocks', { seed: 11, base: 0xc4a274, mortar: 0x8d6f49, rows: 9, wMin: 1.1, wMax: 2.3 }], wall1: ['plaster', { seed: 22, base: 0xd3bb92, brick: 0xa5714a, bare: 0.71 }],
+        wall2: ['blocks', { seed: 33, base: 0xb08d61, mortar: 0x7a5f3e, rows: 14, wMin: 1.5, wMax: 2.6, bevel: 3.5 }],
+        sand: ['sand', { seed: 44, base: 0xc7a674, dark: 0xa4845a }], tsand: ['sand', { seed: 55, base: 0xbd9b69, dark: 0x967750, stones: 900 }],
+        tiles: ['paving', { seed: 66, base: 0xa2937a, fill: 0xb8976a, rows: 5 }], tunnelFloor: ['paving', { seed: 77, base: 0x9b8f7a, fill: 0x6f6350, rows: 8, small: 1 }], concrete: ['paving', { seed: 88, base: 0xa39a86, fill: 0x9c8460, rows: 4, wMin: 1, wMax: 1 }],
+        low: ['sand', { seed: 122, base: 0xb09a70, dark: 0x8f7a55, stones: 0, ripple: 0, small: 1 }], trim: ['concrete', { seed: 131, base: 0xc0a57c, small: 1 }],
+      },
+      woodL: 0xb48f60, woodD: 0x735332, woodL2: 0x97754c, woodD2: 0x5a4028, accents: [0x3f6f86, 0x5b8a7a, 0x8d4a2f, 0x6b5a3a], cloth: [0x9c3f2c, 0x2f6480, 0xc08a3a, 0x7a5c86], glass: 0x18222a, bags: true, trees: 'palm', drift: 0.2, band: 0x6d93a0,
+    },
+    harbor: {
+      sun: [50, 68, 48], sunCol: 0xfff0dc, sunI: 2.0, hemiSky: 0xb7c6d8, hemiGr: 0x6a6a68, hemiI: 0.72, fog: 0xb6c0c9, fogN: 50, fogF: 300, exp: 0.98,
+      sky: { seed: 9, top: 0x4b6d93, mid: 0x93acc4, hor: 0xcfd5d9, ground: 0x707578, cover: 0.42, soft: 0.28, op: 0.95, cloudShade: 0x7d8894 },
+      mats: {
+        wall0: ['concrete', { seed: 11, base: 0x9d9f9f, seam: 2 }], wall1: ['sheet', { seed: 21, base: 0x5d7a8c, ribs: 14, metal: 0.35 }], wall2: ['brick', { seed: 33, base: 0x87574a, mortar: 0x8f8a82 }],
+        sand: ['concrete', { seed: 44, base: 0x7d7c79, seam: 1, floor: 1, wet: 1 }], tsand: ['concrete', { seed: 55, base: 0x8a867d, seam: 1, floor: 1 }],
+        tiles: ['paving', { seed: 66, base: 0x949592, fill: 0x5e605f, rows: 5, wMin: 1, wMax: 1 }], tunnelFloor: ['concrete', { seed: 77, base: 0x6d6d6b, floor: 1, wet: 1, small: 1 }], concrete: ['concrete', { seed: 88, base: 0x8c8e90, seam: 2, floor: 1 }],
+        low: ['concrete', { seed: 122, base: 0xa8a59c, small: 1 }], trim: ['concrete', { seed: 131, base: 0x85878a, small: 1 }],
+      },
+      woodL: 0x9b7c55, woodD: 0x5a4229, woodL2: 0x2f6a96, woodD2: 0x1e4663, accents: [0x4a5a66, 0x8d3a2c, 0xb98d2b], cloth: [0x365a78], glass: 0x1a262e, metalCrate: true, trees: 'crane', drift: 0,
+    },
+    snow: {
+      sun: [46, 52, 40], sunCol: 0xfff1de, sunI: 1.55, hemiSky: 0xcfdcee, hemiGr: 0xaab4c2, hemiI: 0.85, fog: 0xd2dce6, fogN: 32, fogF: 230, exp: 0.86,
+      sky: { seed: 13, top: 0x8aa6c4, mid: 0xb9cadb, hor: 0xdfe6ec, ground: 0xdfe6ec, cover: 0.34, soft: 0.34, op: 0.95, cloudShade: 0xa9b5c3, glow: 1.4, disc: false },
+      mats: {
+        wall0: ['concrete', { seed: 11, base: 0xa7abb0, seam: 2 }], wall1: ['brick', { seed: 22, base: 0x7d5548, mortar: 0xa39f9a }], wall2: ['sheet', { seed: 33, base: 0x6f7f74, ribs: 16, metal: 0.3 }],
+        sand: ['snow', { seed: 44, base: 0xeef3f9, shade: 0xc3d0e2 }], tsand: ['snow', { seed: 55, base: 0xe8eef5, shade: 0xb9c7da, dirt: 0x6b655c }],
+        tiles: ['paving', { seed: 66, base: 0x8f979f, fill: 0xdfe7ef, rows: 5, wMin: 1, wMax: 1 }], tunnelFloor: ['concrete', { seed: 77, base: 0x7d838a, floor: 1, wet: 1, small: 1 }], concrete: ['snow', { seed: 88, base: 0xe4ebf3, shade: 0xb4c1d3, dirt: 0x77756f }],
+        low: ['concrete', { seed: 122, base: 0x9aa0a6, small: 1 }], trim: ['concrete', { seed: 131, base: 0x8d9298, small: 1 }],
+      },
+      woodL: 0x8c7050, woodD: 0x4c3825, woodL2: 0x56655a, woodD2: 0x2f3a32, accents: [0x4e5b50, 0x7a3b30, 0x3f566c], cloth: [0x4e5b50], glass: 0x222c36, metalCrate: true, trees: 'pine', drift: 0.3, snowcap: true,
+    },
+    town: {
+      sun: [58, 70, 40], sunCol: 0xffecc8, sunI: 2.45, hemiSky: 0xb3cdf0, hemiGr: 0x86805f, hemiI: 0.66, fog: 0xc6d3dd, fogN: 60, fogF: 330, exp: 0.96,
+      sky: { seed: 17, top: 0x2b67b5, mid: 0x7eb1e0, hor: 0xd6e0e4, ground: 0x7d8a5c, cover: 0.47, soft: 0.16, op: 1, cloudShade: 0x95a3b8 },
+      mats: {
+        wall0: ['brick', { seed: 11, base: 0xa5573f, mortar: 0xb0a593 }], wall1: ['plaster', { seed: 22, base: 0xdccdaa, brick: 0xa55b42, bare: 0.75 }], wall2: ['plaster', { seed: 37, base: 0xc99f72, brick: 0x9c5a44, bare: 0.77 }],
+        sand: ['paving', { seed: 44, base: 0x8f877b, fill: 0x5f594d, rows: 13, wMin: 1, wMax: 1.5, warp: 6 }], tsand: ['paving', { seed: 55, base: 0x867d70, fill: 0x5a5347, rows: 13, wMin: 1, wMax: 1.5, warp: 6 }],
+        tiles: ['paving', { seed: 66, base: 0xb0a48e, fill: 0x716853, rows: 5 }], tunnelFloor: ['paving', { seed: 77, base: 0x7d766b, fill: 0x4e483f, rows: 10, small: 1 }], concrete: ['paving', { seed: 88, base: 0x9b9384, fill: 0x635b4d, rows: 7 }],
+        low: ['blocks', { seed: 122, base: 0x9b9080, mortar: 0x6d6457, rows: 10, wMin: 1.2, wMax: 2.4, small: 1 }], trim: ['concrete', { seed: 131, base: 0xc2b498, small: 1 }],
+      },
+      woodL: 0x96714a, woodD: 0x523822, woodL2: 0x8d6d49, woodD2: 0x54391f, accents: [0x3c6b4c, 0x35597a, 0x7e3530, 0x5a4a34], cloth: [0x2f6b3a, 0x8a2b2b, 0xd0c4a4], glass: 0x1b2833, trees: 'leaf', drift: 0, roof: 0xa4553a,
+    },
+  };
+  const hx = h => { const c = new THREE.Color(h).convertSRGBToLinear(); return [c.r, c.g, c.b]; };
+  const sc3 = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+
+  // ---------- geometri toplayıcı ----------
+  class RB {
+    constructor() { this.p = []; this.n = []; this.u = []; this.c = []; }
+    v(P, N, u, v, C) { this.p.push(P[0], P[1], P[2]); this.n.push(N[0], N[1], N[2]); this.u.push(u, v); if (typeof C === 'number') this.c.push(C, C, C); else this.c.push(C[0], C[1], C[2]); }
+    quad(a, b, c, d, N, ua, ub, uc, ud, ca, cb, cc, cd) { this.v(a, N, ua[0], ua[1], ca); this.v(b, N, ub[0], ub[1], cb); this.v(c, N, uc[0], uc[1], cc); this.v(a, N, ua[0], ua[1], ca); this.v(c, N, uc[0], uc[1], cc); this.v(d, N, ud[0], ud[1], cd); }
+    tri(a, b, c, C, Cb, Cc) { const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], N = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(N[0], N[1], N[2]) || 1; N[0] /= l; N[1] /= l; N[2] /= l; this.v(a, N, 0, 0, C); this.v(b, N, 1, 0, Cb || C); this.v(c, N, 0.5, 1, Cc || C); }
+    // ts: doku kaç metrede bir tekrar eder; g: damar ekseni; c0/c1: alt/üst renk; uo,vo: kaydırma
+    box(x0, y0, z0, x1, y1, z1, ts, c0, c1, g, uo, vo) {
+      const s = 1 / ts; uo = uo || 0; vo = vo || 0; if (c1 === undefined || c1 === null) c1 = c0;
+      const X = g === 'y' ? (y, z) => [y * s + uo, z * s + vo] : (y, z) => [z * s + uo, y * s + vo], Z = g === 'y' ? (y, x) => [y * s + uo, x * s + vo] : (y, x) => [x * s + uo, y * s + vo], Y = g === 'z' ? (x, z) => [z * s + uo, x * s + vo] : (x, z) => [x * s + uo, z * s + vo];
+      this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], X(y0, z1), X(y0, z0), X(y1, z0), X(y1, z1), c0, c0, c1, c1);
+      this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], X(y0, z0), X(y0, z1), X(y1, z1), X(y1, z0), c0, c0, c1, c1);
+      this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], Z(y0, x0), Z(y0, x1), Z(y1, x1), Z(y1, x0), c0, c0, c1, c1);
+      this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], Z(y0, x1), Z(y0, x0), Z(y1, x0), Z(y1, x1), c0, c0, c1, c1);
+      this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], Y(x0, z1), Y(x1, z1), Y(x1, z0), Y(x0, z0), c1, c1, c1, c1);
+      if (y0 > 0.05) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], Y(x0, z0), Y(x1, z0), Y(x1, z1), Y(x0, z1), c0, c0, c0, c0);
+    }
+    geo(g, m4, col, us) {
+      g = g.index ? g.toNonIndexed() : g; g.applyMatrix4(m4); const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; us = us || 1;
+      for (let i = 0; i < P.count; i++) { const c = typeof col === 'function' ? col(P.getX(i), P.getY(i), P.getZ(i), i) : col; this.v([P.getX(i), P.getY(i), P.getZ(i)], [N.getX(i), N.getY(i), N.getZ(i)], U ? U.getX(i) * us : 0, U ? U.getY(i) * us : 0, c); }
+      g.dispose();
+    }
+    // iki nokta arası silindir
+    rod(a, b, r0, r1, seg, col, us) {
+      const A = new THREE.Vector3(...a), Bv = new THREE.Vector3(...b), d = Bv.clone().sub(A), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      this.geo(new THREE.CylinderGeometry(r1, r0, L, seg, 1), new THREE.Matrix4().compose(A.add(Bv).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)), col, us);
+    }
+    mesh(mat) {
+      const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n);
+      g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.u, 2)); g.setAttribute('color', f(this.c, 3)); g.computeBoundingSphere(); return new THREE.Mesh(g, mat);
+    }
+  }
+
+  function build(X) {      // X: harita iç işlevleri { M, W, H, cell, c2w, letterFaces }
+    const { M, W, H, cell, c2w } = X, theme = M.info.theme, T = TH[theme] || TH.desert, q = S.graphics, hi = q >= 2, h2 = RealTex.hash, CY = M.CEIL_Y;
+    const B = {}, get = k => B[k] || (B[k] = new RB());
+    const open = (c, r) => { const ch = cell(c, r); return ch !== '#' && ch !== undefined && ch !== null && ch !== ''; }, isU = (c, r) => cell(c, r) === 'u';
+    // hücre -> duvar kutusu
+    const bx = new Array(W * H).fill(null), o0 = c2w(0, 0);
+    for (const b of M.boxes) if (b.kind === 'wall') { const c0 = Math.round((b.min.x + 1.5 - o0.x) / 3), c1 = Math.round((b.max.x - 1.5 - o0.x) / 3), r = Math.round((b.min.z + 1.5 - o0.z) / 3); for (let c = c0; c <= c1; c++) bx[r * W + c] = b; }
+    const wallAt = (c, r) => (c < 0 || r < 0 || c >= W || r >= H) ? null : bx[r * W + c], hAt = (c, r) => { const b = wallAt(c, r); return b ? b.max.y : 0; };
+
+    // ---- tünel karanlığı: açık havaya uzaklık + lambalar ----
+    const dist = new Float32Array(W * H).fill(99), que = [];
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (open(c, r) && !isU(c, r)) { dist[r * W + c] = 0; que.push([c, r]); }
+    for (let k = 0; k < que.length; k++) { const [c, r] = que[k], d = dist[r * W + c]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cc = c + a, rr = r + b; if (cc >= 0 && rr >= 0 && cc < W && rr < H && isU(cc, rr) && dist[rr * W + cc] > d + 1) { dist[rr * W + cc] = d + 1; que.push([cc, rr]); } } }
+    const lamps = [];
+    for (let r = 0; r < H; r++) { let c = 0; while (c < W) { if (isU(c, r)) { let c1 = c; while (c1 + 1 < W && isU(c1 + 1, r)) c1++; if (r % 4 === 1) for (let k = c + ((c1 - c) % 5 >> 1); k <= c1; k += 5) { const p = c2w(k, r); if (dist[r * W + k] >= 1) lamps.push([p.x, p.z]); } c = c1 + 1; } else c++; } }
+    const cellL = (c, r) => !open(c, r) ? -1 : isU(c, r) ? Math.max(0.2, 0.66 - 0.14 * dist[r * W + c]) : 1;
+    const cornerL = (c, r) => { let s = 0, n = 0; for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const v = cellL(c + a, r + b); if (v >= 0) { s += v; n++; } } return n ? s / n : 1; };
+    const lampCol = hx(0xffdcae);
+    function lightAt(x, z) {
+      const u = (x - o0.x + 1.5) / 3, v = (z - o0.z + 1.5) / 3, c = Math.floor(u), r = Math.floor(v), fx = u - c, fy = v - r;
+      const l = (cornerL(c, r) * (1 - fx) + cornerL(c + 1, r) * fx) * (1 - fy) + (cornerL(c, r + 1) * (1 - fx) + cornerL(c + 1, r + 1) * fx) * fy; let g = 0;
+      if (l < 0.99) for (const p of lamps) { const d2 = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d2 < 60) g += Math.exp(-d2 / 11) * 0.95; }
+      return [l + g * lampCol[0], l + g * lampCol[1], l + g * lampCol[2]];
+    }
+    // ---- zemin temas gölgesi ----
+    const REC = { x: [1.1, 1.1], X: [1.35, 1.35], w: [1.5, 0.7] };
+    function occ(x, z) {
+      const c0 = Math.round((x - o0.x) / 3), r0 = Math.round((z - o0.z) / 3); let k = 1;
+      for (let r = r0 - 1; r <= r0 + 1; r++) for (let c = c0 - 1; c <= c0 + 1; c++) {
+        const ch = cell(c, r), e = ch === '#' ? [1.5, 1.5] : REC[ch]; if (!e) continue;
+        const p = c2w(c, r), dx = Math.max(0, Math.abs(x - p.x) - e[0]), dz = Math.max(0, Math.abs(z - p.z) - e[1]), d = Math.hypot(dx, dz), str = ch === '#' ? 0.5 : 0.55;
+        k *= 1 - str * Math.exp(-d / (ch === '#' ? 0.55 : 0.32));
+      }
+      return Math.max(0.3, k);
+    }
+    const tone = (x, z) => 0.95 + 0.05 * Math.sin(x * 0.21 + 1.3 * Math.sin(z * 0.13)) + 0.04 * Math.sin(z * 0.33 + x * 0.11);
+
+    // ================= ZEMİN =================
+    const cuts = q < 1 ? [0, 0.16, 0.84, 1] : hi ? [0, 0.06, 0.133, 0.28, 0.72, 0.867, 0.94, 1] : [0, 0.12, 0.3, 0.7, 0.88, 1];
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+      const ch = cell(c, r); if (!open(c, r)) continue;
+      const p = c2w(c, r), k = ch === 'A' || ch === 'B' ? 'tiles' : ch === 'u' ? 'tunnelFloor' : ch === 'T' ? 'tsand' : ch === 'C' ? 'concrete' : 'sand', b = get(k), s = 1 / (k === 'tiles' ? 4.5 : 4);
+      let near = ch === 'u' || REC[ch]; for (let a = -1; a <= 1 && !near; a++) for (let e = -1; e <= 1; e++) { const z = cell(c + a, r + e); if (z === '#' || REC[z] || z === 'u') near = true; }
+      const cu = near ? cuts : [0, 1], n = cu.length, col = [];
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = p.x - 1.5 + cu[i] * 3, z = p.z - 1.5 + cu[j] * 3; col.push(sc3(lightAt(x, z), (near ? occ(x, z) : 1) * tone(x, z))); }
+      for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+        const x0 = p.x - 1.5 + cu[i] * 3, x1 = p.x - 1.5 + cu[i + 1] * 3, z0 = p.z - 1.5 + cu[j] * 3, z1 = p.z - 1.5 + cu[j + 1] * 3;
+        b.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], [0, 1, 0], [x0 * s, -z1 * s], [x1 * s, -z1 * s], [x1 * s, -z0 * s], [x0 * s, -z0 * s], col[(j + 1) * n + i], col[(j + 1) * n + i + 1], col[j * n + i + 1], col[j * n + i]);
+      }
+    }
+
+    // ================= DUVARLAR =================
+    const letters = new Set(X.letterFaces().map(f => f.join())), white = [1, 1, 1];
+    const wood = hx(0xffffff), accents = T.accents.map(hx), cloths = T.cloth.map(hx), glassC = hx(T.glass), dark = hx(0x1c1e20), steel = hx(0x8d9094), band = T.band ? hx(T.band) : null;
+    const DIR = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+    // yüz çerçevesi: t = sağa, y = yukarı, d = duvardan dışarı
+    function frame(c, r, dc, dr, h) { const p = c2w(c, r); return { c, r, dc, dr, h, x: p.x + dc * 1.5, z: p.z + dr * 1.5, tx: dr, tz: -dc, nx: dc, nz: dr }; }
+    const pt = (f, t, y, d) => [f.x + f.tx * t + f.nx * d, y, f.z + f.tz * t + f.nz * d];
+    function fb(f, t0, t1, y0, y1, d0, d1, key, ts, c0, c1, g, uo, vo) {
+      const a = pt(f, t0, y0, d0), b = pt(f, t1, y1, d1); if (g === 't') g = f.tx ? 'x' : 'z';
+      get(key).box(Math.min(a[0], b[0]), y0, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y1, Math.max(a[2], b[2]), ts, c0, c1, g, uo, vo);
+    }
+    // yüz düzleminde dışbükey çokgen levha
+    function slab(f, P, d0, d1, key, ts, col, along) {
+      const b = get(key), s = 1 / ts, N = [f.nx, 0, f.nz], ang = along || 0, ca = Math.cos(ang), sa = Math.sin(ang), U = p => [(p[0] * ca + p[1] * sa) * s, (-p[0] * sa + p[1] * ca) * s];
+      for (let i = 1; i < P.length - 1; i++) { b.v(pt(f, P[0][0], P[0][1], d1), N, ...U(P[0]), col); b.v(pt(f, P[i][0], P[i][1], d1), N, ...U(P[i]), col); b.v(pt(f, P[i + 1][0], P[i + 1][1], d1), N, ...U(P[i + 1]), col); }
+      for (let i = 0; i < P.length; i++) { const a = P[i], e = P[(i + 1) % P.length], l = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1, nt = (e[1] - a[1]) / l, ny = -(e[0] - a[0]) / l, M2 = [f.tx * nt, ny, f.tz * nt]; b.quad(pt(f, a[0], a[1], d0), pt(f, e[0], e[1], d0), pt(f, e[0], e[1], d1), pt(f, a[0], a[1], d1), M2, U(a), U(e), U(e), U(a), col, col, col, col); }
+    }
+    const windowsOn = (f, y0, w, hh, lit) => {
+      const a = accents[Math.floor(h2(f.c * 3 + f.dc, f.r * 3 + f.dr, 21) * accents.length)], sh = 0.8 + 0.3 * h2(f.c, f.r, 22), y1 = y0 + hh, t = w / 2;
+      get('glass').quad(pt(f, -t, y0, 0.012), pt(f, t, y0, 0.012), pt(f, t, y1, 0.012), pt(f, -t, y1, 0.012), [f.nx, 0, f.nz], [0, 0], [1, 0], [1, 1], [0, 1], glassC, glassC, sc3(glassC, 1.8), sc3(glassC, 1.8));
+      if (lit) fb(f, -t + 0.05, t - 0.05, y0 + 0.05, y1 - 0.05, 0.005, 0.014, 'glow', 1, hx(0xffb35a));
+      fb(f, -t - 0.11, t + 0.11, y1, y1 + 0.16, 0, 0.1, 'trim', 2, 0.95); fb(f, -t - 0.16, t + 0.16, y0 - 0.1, y0, 0, 0.17, 'trim', 2, 0.8, 1);           // lento, denizlik
+      fb(f, -t - 0.11, -t, y0, y1, 0, 0.07, 'trim', 2, 0.92); fb(f, t, t + 0.11, y0, y1, 0, 0.07, 'trim', 2, 0.92);
+      const fr = theme === 'town' ? hx(0xe4ddcc) : sc3(a, sh * 0.8); fb(f, -0.025, 0.025, y0, y1, 0.01, 0.045, 'paint', 1, fr); fb(f, -t, t, y0 + hh * 0.58, y0 + hh * 0.58 + 0.045, 0.01, 0.045, 'paint', 1, fr);
+      if (T.snowcap) fb(f, -t - 0.18, t + 0.18, y0, y0 + 0.08, 0.02, 0.2, 'snowcap', 2, 1);
+      if (theme === 'harbor' || theme === 'snow') { if (hi || q === 1) for (let i = 1; i < 5; i++) fb(f, -t + i * w / 5 - 0.01, -t + i * w / 5 + 0.01, y0, y1, 0.05, 0.07, 'metal', 1, dark); return; }     // demir parmaklık
+      for (const s of [-1, 1]) {                                                                                     // ahşap kepenk
+        const c0 = s * (t + 0.13), c1 = s * (t + 0.13 + w * 0.5), lo = Math.min(c0, c1), up = Math.max(c0, c1), k = sc3(a, sh);
+        fb(f, lo, up, y0 + 0.02, y1 - 0.02, 0.005, 0.03, 'paint', 1, sc3(k, 0.6)); fb(f, lo, lo + 0.06, y0, y1, 0.005, 0.055, 'paint', 1, k); fb(f, up - 0.06, up, y0, y1, 0.005, 0.055, 'paint', 1, k);
+        const n = q >= 1 ? 9 : 3; for (let i = 0; i < n; i++) { const st = (hh - 0.04) / n, yy = y0 + 0.02 + st * i, N = [f.nx * 0.8, 0.6, f.nz * 0.8], z = [0, 0]; get('paint').quad(pt(f, lo + 0.06, yy, 0.05), pt(f, up - 0.06, yy, 0.05), pt(f, up - 0.06, yy + st * 0.92, 0.03), pt(f, lo + 0.06, yy + st * 0.92, 0.03), N, z, z, z, z, k, k, sc3(k, 0.62), sc3(k, 0.62)); }
+      }
+      if (theme === 'town' && h2(f.c, f.r, 23) < 0.5) { fb(f, -t, t, y0 - 0.02, y0 + 0.17, 0.05, 0.26, 'paint', 1, hx(0x7a4a30)); const lf = get('leaf'); for (let i = 0; i < (hi ? 26 : 12); i++) { const tt = -t + h2(i, f.c, 24) * w, d = 0.06 + h2(i, f.r, 25) * 0.18, y = y0 + 0.16, e = h2(i, f.c + f.r, 26), col = e < 0.45 ? hx([0xd8433b, 0xe6b23c, 0xd977a8][i % 3]) : hx(0x4b7a35), z = 0.07 + e * 0.06; lf.tri(pt(f, tt - z, y, d), pt(f, tt + z, y, d + 0.05), pt(f, tt + (e - 0.5) * 0.1, y + 0.12 + e * 0.12, d + 0.06), col); } }
+    };
+    const doorOn = f => {
+      const a = accents[Math.floor(h2(f.c, f.r, 31) * accents.length)], w = 0.62, y1 = 2.25, metal = theme === 'harbor' || theme === 'snow';
+      fb(f, -w - 0.16, -w, 0, y1, 0, 0.065, 'trim', 2, 0.6, 1); fb(f, w, w + 0.16, 0, y1, 0, 0.065, 'trim', 2, 0.6, 1); fb(f, -w - 0.22, w + 0.22, y1, y1 + 0.24, 0, 0.09, 'trim', 2, 1); fb(f, -w - 0.1, w + 0.1, 0, 0.05, 0, 0.16, 'trim', 2, 0.7);
+      if (metal) { fb(f, -w, w, 0.03, y1, 0, 0.012, 'paint', 1, sc3(a, 0.55), a); for (const y of [0.25, 1.25]) fb(f, -w + 0.12, w - 0.12, y, y + 0.75, 0.01, 0.02, 'paint', 1, sc3(a, 0.8)); }
+      else { const n = 6; for (let i = 0; i < n; i++) fb(f, -w + i * 2 * w / n + 0.006, -w + (i + 1) * 2 * w / n - 0.006, 0.03, y1, 0, 0.012 + 0.004 * (i % 2), 'beam', 1.2, sc3([0.9, 0.85, 0.8], 0.55), 1, 'y', i * 0.37 + f.c * 0.21, i * 0.16); for (const y of [0.35, 1.75]) fb(f, -w + 0.03, w - 0.03, y, y + 0.09, 0.012, 0.028, 'metal', 1, dark); }
+      const k = pt(f, w - 0.13, 1.08, 0.05); get('metal').geo(new THREE.SphereGeometry(0.035, 8, 6), new THREE.Matrix4().makeTranslation(k[0], k[1], k[2]), hx(0xb08a45));
+    };
+    const cornerH = (gx, gz) => T.drift * (0.45 + 0.75 * h2(gx, gz, 41));
+
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+      const b = wallAt(c, r); if (!b) continue;
+      const h = b.max.y, key = 'wall' + b.mat, wb = get(key), p = c2w(c, r), tn = 0.9 + 0.18 * h2(Math.round(b.min.x), Math.round(b.min.z), 5), s = T.mats[key][0] === 'plaster' ? 1 / 8 : 1 / 4, bh = h2(Math.round(b.min.x), Math.round(b.min.z), 6);
+      // üst yüz
+      get('trim').quad([p.x - 1.5, h, p.z + 1.5], [p.x + 1.5, h, p.z + 1.5], [p.x + 1.5, h, p.z - 1.5], [p.x - 1.5, h, p.z - 1.5], [0, 1, 0], [p.x / 2 - 0.75, -p.z / 2], [p.x / 2 + 0.75, -p.z / 2], [p.x / 2 + 0.75, 1.5 - p.z / 2], [p.x / 2 - 0.75, 1.5 - p.z / 2], 0.95, 0.95, 0.95, 0.95);
+      if (T.snowcap) { let e = [0, 0, 0, 0]; DIR.forEach(([a, d], i) => { if (hAt(c + a, r + d) < h - 0.3) e[i] = 0.13; }); get('snowcap').box(p.x - 1.5 - e[3], h + 0.16, p.z - 1.5 - e[1], p.x + 1.5 + e[2], h + 0.34 + 0.12 * h2(c, r, 7), p.z + 1.5 + e[0], 4, 0.88, 1); }
+      for (const [dc, dr] of DIR) {
+        const nc = c + dc, nr = r + dr, no = open(nc, nr), nh = no ? 0 : hAt(nc, nr); if (nh >= h - 0.01) continue;
+        const f = frame(c, r, dc, dr, h), u = no && isU(nc, nr);
+        // iç köşe karartması: açık hücrenin yanındaki hücre de duvarsa
+        const L = no && !open(nc - f.tx, nr - f.tz), R = no && !open(nc + f.tx, nr + f.tz), oL = no && open(c - f.tx, r - f.tz), oR = no && open(c + f.tx, r + f.tz);
+        const ts = [-1.5]; if (L) ts.push(-0.95); if (R) ts.push(0.95); ts.push(1.5);
+        const painted = band && b.mat === 1 && bh < 0.55 && no && !u, ys = no ? (u ? [0, 0.5, 1.7, CY, CY + 0.6, h] : painted ? [0, 0.5, 1.35, h] : [0, 0.5, 1.9, h]) : [nh, h];
+        const ay = y => !no ? 1 : y < 0.01 ? 0.5 : y < 0.6 ? 0.8 : y < 1.6 ? 0.96 : 1;
+        for (let j = 0; j < ys.length - 1; j++) {
+          const y0 = ys[j], y1 = ys[j + 1]; if (y1 <= y0) continue; const inU = u && y1 <= CY + 0.01;
+          for (let i = 0; i < ts.length - 1; i++) {
+            const col = (t, y) => { const cr = (t < -1.4 && L) || (t > 1.4 && R) ? 0.66 : 1; let k = tn * ay(y) * cr; if (inU) { const w = pt(f, t, 0, 0.4); return sc3(lightAt(w[0], w[2]), k * (y > 3 ? 0.7 : 1)); } if (painted && y1 <= 1.36) return sc3(band, k * 1.5); return [k, k, k]; };
+            const uu = t => (f.x * f.tx + f.z * f.tz + t) * s;
+            wb.quad(pt(f, ts[i], y0, 0), pt(f, ts[i + 1], y0, 0), pt(f, ts[i + 1], y1, 0), pt(f, ts[i], y1, 0), [dc, 0, dr], [uu(ts[i]), y0 * s], [uu(ts[i + 1]), y0 * s], [uu(ts[i + 1]), y1 * s], [uu(ts[i]), y1 * s], col(ts[i], y0), col(ts[i + 1], y0), col(ts[i + 1], y1), col(ts[i], y1));
+          }
+        }
+        // saçak / harpuşta
+        const eL = oL || (hAt(c - f.tx, r - f.tz) < h - 0.2) ? 0.12 : 0, eR = oR || (hAt(c + f.tx, r + f.tz) < h - 0.2) ? 0.12 : 0;
+        if (T.roof && b.mat !== 0 && no) { const N = [f.nx * 0.45, 0.89, f.nz * 0.45], a = -1.5 - eL * 2, e = 1.5 + eR * 2; get('roof').quad(pt(f, a, h - 0.04, 0.42), pt(f, e, h - 0.04, 0.42), pt(f, e, h + 0.34, -0.5), pt(f, a, h + 0.34, -0.5), N, [a / 2, 0], [e / 2, 0], [e / 2, 0.5], [a / 2, 0.5], 0.9, 0.9, 1, 1); fb(f, a, e, h - 0.14, h - 0.05, -0.02, 0.36, 'beam', 1.2, 0.5, 0.6, 't'); }
+        else { fb(f, -1.5 - eL, 1.5 + eR, h - 0.03, h + 0.17, -0.32, 0.12, 'trim', 2, 0.82, 1); fb(f, -1.5 - eL * 0.6, 1.5 + eR * 0.6, h - 0.12, h - 0.03, -0.02, 0.06, 'trim', 2, 0.75); }
+        if (!no) continue;
+        // süpürgelik
+        const pl = (t) => { const w = pt(f, t, 0, 0.3); return u ? lightAt(w[0], w[2])[0] : 1; };
+        fb(f, -1.5 - (oL ? 0.055 : 0), 1.5 + (oR ? 0.055 : 0), 0, 0.3, 0, 0.055, 'trim', 2, 0.5 * pl(0), 0.88 * pl(0));
+        if (u) continue;
+        // kum / kar birikintisi
+        if (T.drift && q >= 1) {
+          const gc = t => { const w = pt(f, t, 0, 0); return cornerH(Math.round(w[0]), Math.round(w[2])); }, a = oL ? 0 : gc(-1.5), e = oR ? 0 : gc(1.5), m = T.drift * (0.4 + 0.8 * h2(c * 5 + dc, r * 5 + dr, 42)), k = cell(nc, nr) === 'T' ? 'tsand' : 'sand', sb = get(k), wd = T.drift * 2.3, P2 = [[-1.5, a], [-0.5, (a + 2 * m) / 3], [0.5, (e + 2 * m) / 3], [1.5, e]];
+          for (let i = 0; i < 3; i++) { const [t0, h0] = P2[i], [t1, h1] = P2[i + 1], uv = (t, d) => { const w = pt(f, t, 0, d); return [w[0] * 0.25, -w[2] * 0.25]; }, d0 = wd * (0.4 + h0 / T.drift), d1 = wd * (0.4 + h1 / T.drift), N = [f.nx * 0.42, 0.907, f.nz * 0.42]; sb.quad(pt(f, t0, 0.004, d0), pt(f, t1, 0.004, d1), pt(f, t1, h1, 0), pt(f, t0, h0, 0), N, uv(t0, d0), uv(t1, d1), uv(t1, 0), uv(t0, 0), 0.92, 0.92, 0.78, 0.78); }
+        }
+        if (letters.has([c, r, dc, dr].join())) continue;
+        // ---- süslemeler (hücreye bağlı sabit rastgelelik) ----
+        const R1 = h2(c * 7 + dc * 3, r * 7 + dr * 3, 51), R2 = h2(c * 7 + dc * 3, r * 7 + dr * 3, 52), R3 = h2(c * 7 + dc * 3, r * 7 + dr * 3, 53), sheet = T.mats[key][0] === 'sheet', step = (f.tx ? c : r) % 2 === 0;
+        if (!sheet && step && R1 < 0.6 && h >= 6) { if (h >= 8.8 && R2 < 0.8) windowsOn(f, 6.3, 0.95, 1.35, T.snowcap && R3 < 0.25); windowsOn(f, h >= 7 ? 3.75 : 3.45, 1.0, h >= 7 ? 1.45 : 1.25, T.snowcap && R3 > 0.75); }
+        else if (sheet) { fb(f, -1.54, -1.42, 0, h, 0, 0.07, 'metal', 1, sc3(steel, 0.35), sc3(steel, 0.6)); fb(f, -1.5, 1.5, h * 0.5, h * 0.5 + 0.12, 0, 0.06, 'metal', 1, sc3(steel, 0.5)); }
+        if (R2 > 0.93 && !sheet) doorOn(f);
+        else if (q >= 1 && R3 < (theme === 'harbor' || theme === 'snow' ? 0.2 : 0.09)) { const m = get('metal'), tt = R1 < 0.5 ? -1.32 : 1.32, pc = theme === 'desert' ? hx(0x7a6a52) : sc3(steel, 0.6), ho = h - 0.4; m.rod(pt(f, tt, 0.06, 0.075), pt(f, tt, ho, 0.075), 0.048, 0.048, hi ? 10 : 7, pc); for (let y = 0.9; y < ho; y += 1.8) fb(f, tt - 0.07, tt + 0.07, y, y + 0.05, 0, 0.13, 'metal', 1, sc3(pc, 0.8)); }
+        else if (!step && R1 > 0.86) { fb(f, -0.42, 0.42, 4.15, 4.72, 0.05, 0.4, 'paint', 1, hx(0xa9aaa4), hx(0xd6d5cc)); fb(f, -0.36, 0.1, 4.2, 4.66, 0.4, 0.41, 'paint', 1, dark); for (let i = 0; i < 5; i++) fb(f, -0.36, 0.1, 4.24 + i * 0.085, 4.26 + i * 0.085, 0.41, 0.418, 'paint', 1, hx(0x9c9d98)); fb(f, -0.36, -0.3, 4.0, 4.15, 0, 0.34, 'metal', 1, dark); fb(f, 0.3, 0.36, 4.0, 4.15, 0, 0.34, 'metal', 1, dark); }   // klima
+        else if (!step && R1 > 0.76) { const a = pt(f, 0, 3.15, 0), e = pt(f, 0, 3.25, 0.32); get('metal').rod(a, e, 0.018, 0.018, 6, dark); get('metal').rod([e[0], e[1] + 0.06, e[2]], [e[0], e[1] - 0.06, e[2]], 0.05, 0.12, 8, dark); get('glow').geo(new THREE.SphereGeometry(0.05, 8, 6), new THREE.Matrix4().makeTranslation(e[0], e[1] - 0.09, e[2]), hx(0xffd9a0)); }   // duvar lambası
+        if (theme === 'desert' && b.mat !== 0 && bh > 0.35) for (let i = 0; i < 3; i++) get('beam').rod(pt(f, -1 + i, h - 0.62, -0.05), pt(f, -1 + i, h - 0.64, 0.38), 0.075, 0.07, hi ? 9 : 6, 0.85, 0.5);     // çatı kirişleri
+      }
+    }
+
+    // ================= TAVAN / TÜNEL =================
+    for (const b of M.boxes) if (b.kind === 'ceil') {
+      get('trim').box(b.min.x, b.min.y + 0.001, b.min.z, b.max.x, b.max.y, b.max.z, 2, 0.55, 0.95);
+      const n = Math.round((b.max.x - b.min.x) / 3);
+      for (let i = 0; i < n; i++) { const x0 = b.min.x + i * 3, x1 = x0 + 3, z0 = b.min.z, z1 = b.max.z, y = b.min.y, L = (x, z) => sc3(lightAt(x, z), 0.5); get('trim').quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, -1, 0], [x0 / 2, z0 / 2], [x1 / 2, z0 / 2], [x1 / 2, z1 / 2], [x0 / 2, z1 / 2], L(x0, z0), L(x1, z0), L(x1, z1), L(x0, z1)); }
+      const kb = sc3(lightAt((b.min.x + b.max.x) / 2, b.min.z), 0.8); get(T.metalCrate ? 'metal' : 'beam').box(b.min.x, b.min.y - 0.17, b.min.z - 0.11, b.max.x, b.min.y, b.min.z + 0.11, 1.2, T.metalCrate ? sc3(steel, 0.4) : kb, null, 'x', 0, b.min.z * 0.13);
+    }
+    for (const [x, z] of lamps) { get('metal').rod([x, CY, z], [x, CY - 0.28, z], 0.012, 0.012, 5, dark); get('metal').rod([x, CY - 0.24, z], [x, CY - 0.36, z], 0.05, 0.17, 10, dark); get('glow').geo(new THREE.SphereGeometry(0.075, 8, 6), new THREE.Matrix4().makeTranslation(x, CY - 0.4, z), hx(0xffd9a0)); }
+
+    // ================= SANDIK / ALÇAK DUVAR =================
+    const boxFaces = b => { const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([nx, nz]) => ({ x: nx > 0 ? b.max.x : nx < 0 ? b.min.x : cx, z: nz > 0 ? b.max.z : nz < 0 ? b.min.z : cz, tx: nz, tz: -nx, nx, nz, w: nz ? (b.max.x - b.min.x) / 2 : (b.max.z - b.min.z) / 2 })); };
+    for (const b of M.boxes) {
+      const x0 = b.min.x, y0 = b.min.y, z0 = b.min.z, x1 = b.max.x, y1 = b.max.y, z1 = b.max.z, sd = h2(Math.round(x0 * 3), Math.round(z0 * 3), 61), lo = y0 < 0.1 ? 0.5 : 0.75;
+      if (b.kind === 'crate' || b.kind === 'crate2') {
+        const big = b.kind === 'crate2', metal = big && T.metalCrate, key = big ? 'crate2' : 'crate', i = 0.045, bw = big ? 0.17 : 0.15, tn = 0.85 + sd * 0.25;
+        if (metal) {
+          get(key).box(x0 + i, y0, z0 + i, x1 - i, y1 - 0.02, z1 - i, 2.2, lo * tn, tn); const mc = sc3(hx(T.woodD2), 0.9), m = 'metal';
+          for (const [ax, az] of [[x0, z0], [x1 - 0.12, z0], [x0, z1 - 0.12], [x1 - 0.12, z1 - 0.12]]) get(m).box(ax, y0, az, ax + 0.12, y1, az + 0.12, 1, sc3(mc, lo), mc);
+          for (const y of [y0, y1 - 0.1]) { get(m).box(x0, y, z0, x1, y + 0.1, z0 + 0.09, 1, mc); get(m).box(x0, y, z1 - 0.09, x1, y + 0.1, z1, 1, mc); get(m).box(x0, y, z0, x0 + 0.09, y + 0.1, z1, 1, mc); get(m).box(x1 - 0.09, y, z0, x1, y + 0.1, z1, 1, mc); }
+        } else {
+          get(key).box(x0 + i, y0, z0 + i, x1 - i, y1 - i, z1 - i, 1.25, lo * 0.8 * tn, 0.9 * tn, null, sd, sd * 3);
+          for (const f of boxFaces(b)) {
+            const w = f.w, F = (t0, t1, a, e, g, o) => fb(f, t0, t1, a, e, -i, 0, key, 1.25, lo * 1.05 * tn + (a - y0) / (y1 - y0) * (1 - lo) * tn, (lo + (1 - lo) * (e - y0) / (y1 - y0)) * 1.08 * tn, g, o, o * 2.3);
+            F(-w, -w + bw, y0, y1, 'y', sd + 0.1); F(w - bw, w, y0, y1, 'y', sd + 0.35); F(-w + bw, w - bw, y0, y0 + bw, 't', sd + 0.6); F(-w + bw, w - bw, y1 - bw, y1, 't', sd + 0.8);
+            const a = [-w + bw, y0 + bw], e = [w - bw, y1 - bw], l = Math.hypot(e[0] - a[0], e[1] - a[1]), nx = -(e[1] - a[1]) / l * bw * 0.45, ny = (e[0] - a[0]) / l * bw * 0.45; slab(f, [[a[0] - nx * 0.2, a[1] - ny * 0.9 + 0.02], [e[0] - nx, e[1] - ny], [e[0] + nx * 0.2, e[1] + ny * 0.9 - 0.02], [a[0] + nx, a[1] + ny]], -i, -0.01, key, 1.25, 0.86 * tn, Math.atan2(e[1] - a[1], e[0] - a[0]));
+            if (hi) for (const [t, y] of [[-w + bw / 2, y0 + 0.07], [w - bw / 2, y0 + 0.07], [-w + bw / 2, y1 - 0.07], [w - bw / 2, y1 - 0.07]]) fb(f, t - 0.013, t + 0.013, y - 0.013, y + 0.013, 0, 0.006, 'metal', 1, dark);
+          }
+          const g = get(key); g.box(x0 + bw, y1 - i, z0, x1 - bw, y1, z0 + bw, 1.25, tn, tn, 'x', sd); g.box(x0 + bw, y1 - i, z1 - bw, x1 - bw, y1, z1, 1.25, tn, tn, 'x', sd + 0.3); g.box(x0, y1 - i, z0, x0 + bw, y1, z1, 1.25, tn, tn, 'z', sd); g.box(x1 - bw, y1 - i, z0, x1, y1, z1, 1.25, tn, tn, 'z', sd + 0.4);
+        }
+        if (T.snowcap) get('snowcap').box(x0 - 0.02, y1, z0 - 0.02, x1 + 0.02, y1 + 0.07, z1 + 0.02, 4, 0.9, 1);
+      } else if (b.kind === 'lowwall') {
+        if (T.bags && q >= 1) {                                                          // kum torbası siperi
+          const rows = 5, rh = (y1 - y0) / rows, g = get('low'), dseg = hi ? [10, 8] : [8, 6];
+          for (let j = 0; j < rows; j++) for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) {
+            const e = h2(i + j * 7, k + Math.round(x0), 63), bwid = (x1 - x0) / 5.5, cx = x0 + bwid * (0.5 + i * 0.9 + (j % 2) * 0.45), cz = z0 + (z1 - z0) * (0.26 + 0.48 * k), G = new THREE.SphereGeometry(1, dseg[0], dseg[1]), P = G.attributes.position;
+            for (let v = 0; v < P.count; v++) { const f = a => Math.sign(a) * Math.pow(Math.abs(a), 0.55); P.setXYZ(v, f(P.getX(v)), f(P.getY(v)), f(P.getZ(v))); } G.computeVertexNormals();
+            const cxx = Math.min(x1 - bwid * 0.53, Math.max(x0 + bwid * 0.53, cx)), ck = (0.6 + 0.4 * (j + 1) / rows) * (0.82 + 0.3 * e);
+            g.geo(G, new THREE.Matrix4().compose(new THREE.Vector3(cxx, y0 + rh * (j + 0.5), cz), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (e - 0.5) * 0.14, (e - 0.5) * 0.06)), new THREE.Vector3(bwid * 0.53, rh * 0.57, (z1 - z0) * 0.27)), (x, y) => ck * (0.72 + 0.34 * Math.min(1, Math.max(0, (y - (y0 + rh * j)) / rh))), 0.6);
+          }
+        } else {
+          const i = 0.05; get('low').box(x0 + i, y0, z0 + i, x1 - i, y1 - 0.14, z1 - i, 2.4, 0.5, 0.95); get('trim').box(x0, y1 - 0.14, z0, x1, y1, z1, 2, 0.9, 1);
+          if (theme === 'harbor') for (const f of boxFaces(b)) if (f.w > 1) for (let k = 0; k < 6; k++) slab(f, [[-1.35 + k * 0.46, 0.55], [-1.13 + k * 0.46, 0.55], [-0.95 + k * 0.46, 0.8], [-1.17 + k * 0.46, 0.8]], -i, -i + 0.004, 'paint', 1, hx(0xd2a326));
+          if (T.snowcap) get('snowcap').box(x0 - 0.02, y1, z0 - 0.02, x1 + 0.02, y1 + 0.09, z1 + 0.02, 4, 0.9, 1);
+        }
+      }
+    }
+
+    // ================= TENTELER, KABLOLAR =================
+    if (T.cloth && (theme === 'desert' || theme === 'town')) {
+      let n = 0; for (let r = 1; r < H - 1 && n < (q >= 1 ? 9 : 5); r++) for (let c = 1; c < W - 1; c++) {
+        if (!(cell(c, r) === '.' && cell(c, r - 1) === '#' && cell(c - 1, r) === '.' && cell(c + 1, r) === '.' && h2(c, r, 71) < 0.09)) continue;
+        const f = frame(c, r - 1, 0, 1, 6), a = cloths[n % cloths.length], lt = hx(0xd9cdb0), cl = get('cloth'), seg = 10, y0 = 3.32, y1 = 2.72, dp = 1.5; n++;
+        for (let i = 0; i < seg; i++) for (let k = 0; k < 4; k++) { const t = j => -1.7 + 3.4 * j / seg, col = i % 2 ? a : lt, g = j => j / 4, Y = (j, i2) => y0 + (y1 - y0) * g(j) - Math.sin(g(j) * Math.PI) * 0.09 - (i2 % 2 ? 0.02 : 0), N = [0, 0.93, 0.37]; cl.quad(pt(f, t(i), Y(k + 1, i), dp * g(k + 1)), pt(f, t(i + 1), Y(k + 1, i + 1), dp * g(k + 1)), pt(f, t(i + 1), Y(k, i + 1), dp * g(k)), pt(f, t(i), Y(k, i), dp * g(k)), N, [0, 0], [1, 0], [1, 1], [0, 1], col, col, col, col); }
+        for (let i = 0; i < seg; i++) { const t0 = -1.7 + 0.34 * i, col = i % 2 ? a : lt; cl.quad(pt(f, t0, y1 - 0.2, dp + 0.01), pt(f, t0 + 0.34, y1 - 0.2, dp + 0.01), pt(f, t0 + 0.34, y1, dp), pt(f, t0, y1, dp), [0, 0, 1], [0, 0], [1, 0], [1, 1], [0, 1], sc3(col, 0.9), sc3(col, 0.9), col, col); }
+        for (const t of [-1.68, 1.68]) get('metal').rod(pt(f, t, 2.35, 0.03), pt(f, t, y1, dp), 0.016, 0.016, 5, dark); get('metal').rod(pt(f, -1.7, y1, dp), pt(f, 1.7, y1, dp), 0.018, 0.018, 5, dark);
+      }
+    }
+    if (q >= 1) {
+      let n = 0; for (let r = 2; r < H - 2 && n < 16; r++) for (let c = 1; c < W - 2; c++) {
+        if (!(wallAt(c, r) && open(c + 1, r) && h2(c, r, 73) < 0.16)) continue; let e = c + 1; while (open(e, r) && e < W) e++; if (e - c < 2 || e - c > 7 || !wallAt(e, r)) continue; if (isU(c + 1, r)) continue;
+        const y0 = hAt(c, r) - 0.7, y1 = hAt(e, r) - 0.9, a = c2w(c, r), b = c2w(e, r), x0 = a.x + 1.5, x1 = b.x - 1.5, z = a.z + (h2(c, r, 74) - 0.5) * 2, sag = 0.12 * (x1 - x0) * 0.5 + 0.15, N = 10, P = i => [x0 + (x1 - x0) * i / N, y0 + (y1 - y0) * i / N - Math.sin(i / N * Math.PI) * sag, z]; n++;
+        for (let i = 0; i < N; i++) get('metal').rod(P(i), P(i + 1), 0.014, 0.014, 4, dark);
+        if ((theme === 'desert' || theme === 'town') && h2(c, r, 75) < 0.55) for (let i = 1; i < N; i++) { const p = P(i), k = cloths[(i + n) % cloths.length], w = 0.17; get('cloth').tri([p[0] - w, p[1], z], [p[0] + w, p[1], z], [p[0], p[1] - 0.36, z + 0.03], k); }
+        else if (h2(c, r, 75) > 0.75) for (let i = 1; i < N; i += 2) { const p = P(i); get('glow').geo(new THREE.SphereGeometry(0.045, 6, 5), new THREE.Matrix4().makeTranslation(p[0], p[1] - 0.05, z), hx(0xffd9a0)); }
+      }
+    }
+
+    // ================= OYUN ALANI DIŞI: arka binalar, ağaçlar, ufuk =================
+    const solid = (c, r) => c >= 0 && r >= 0 && c < W && r < H && !open(c, r) && !wallAt(c, r), bldH = (c, r) => { if (!solid(c, r)) return 0; const g = c >> 1, k = r >> 1, v = h2(g, k, 81); return v < 0.5 ? 8.5 + v * 11 : 0; };
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+      const h = bldH(c, r); if (!h) continue; const m = 'wall' + Math.floor(h2(c >> 1, r >> 1, 82) * 3), p = c2w(c, r);
+      get('trim').box(p.x - 1.5, h - 0.02, p.z - 1.5, p.x + 1.5, h, p.z + 1.5, 2, 0.95);
+      for (const [dc, dr] of DIR) { if (bldH(c + dc, r + dr) >= h) continue; const f = frame(c, r, dc, dr, h), s = T.mats[m][0] === 'plaster' ? 0.125 : 0.25, uu = t => (f.x * f.tx + f.z * f.tz + t) * s; get(m).quad(pt(f, -1.5, 3, 0), pt(f, 1.5, 3, 0), pt(f, 1.5, h, 0), pt(f, -1.5, h, 0), [dc, 0, dr], [uu(-1.5), 3 * s], [uu(1.5), 3 * s], [uu(1.5), h * s], [uu(-1.5), h * s], 0.95, 0.95, 1, 1); fb(f, -1.5, 1.5, h - 0.02, h + 0.2, -0.3, 0.12, 'trim', 2, 0.85, 1); if (q >= 1 && h > 9 && h2(c + dc, r + dr, 83) < 0.6 && T.mats[m][0] !== 'sheet') windowsOn(f, h - 2.4, 0.95, 1.3, false); if (T.snowcap) fb(f, -1.5, 1.5, h + 0.18, h + 0.34, -0.4, 0.14, 'snowcap', 4, 1); }
+    }
+    // ağaç yerleri
+    const spots = []; for (let r = 1; r < H - 1; r++) for (let c = 1; c < W - 1; c++) if (solid(c, r) && !bldH(c, r) && h2(c, r, 85) < 0.3 && spots.every(s => Math.abs(s[0] - c) + Math.abs(s[1] - r) > 3)) spots.push([c, r]);
+    const tree = (x, z, sd, big) => {
+      const e = k => h2(Math.round(sd * 1e4), k, 91);
+      if (T.trees === 'palm') {
+        const g = get('beam'), H0 = (9 + e(1) * 4.5) * (big || 1), an = e(2) * 6.28, bend = 0.6 + e(3) * 1.4, N = 9, P = i => { const t = i / N; return [x + Math.cos(an) * bend * t * t, H0 * t, z + Math.sin(an) * bend * t * t]; };
+        for (let i = 0; i < N; i++) g.rod(P(i), P(i + 1), 0.2 - 0.09 * i / N + 0.02, 0.2 - 0.09 * (i + 1) / N, 7, 0.62 + 0.2 * (i % 2), 1);
+        const top = P(N), lf = get('leaf'), nf = hi ? 15 : 11;
+        for (let k = 0; k < nf; k++) {
+          const a = k / nf * 6.283 + e(k + 5) * 0.5, L = 2.9 + e(k + 25) * 1.1, up = 0.15 + e(k + 45) * 0.9, seg = hi ? 13 : 9, R = i => { const t = i / seg, d = L * t; return [top[0] + Math.cos(a) * d, top[1] + up * Math.sin(t * 2.2) * 1.3 - t * t * 2.5, top[2] + Math.sin(a) * d]; }, sx = -Math.sin(a), sz = Math.cos(a);
+          for (let i = 0; i < seg; i++) { const p = R(i), nx = R(i + 1), t = i / seg, w = 0.62 * Math.sin(Math.min(1, t * 1.15 + 0.18) * 2.7) + 0.08, gr = sc3(hx([0x55762f, 0x6a8a3a, 0x48682a][k % 3]), 0.75 + 0.5 * e(i * 3 + k)); for (const s of [-1, 1]) lf.tri(p, nx, [nx[0] + sx * s * w + Math.cos(a) * 0.25, nx[1] - 0.22 - 0.25 * t, nx[2] + sz * s * w + Math.sin(a) * 0.25], sc3(gr, 0.7), gr, sc3(gr, 1.25)); }
+        }
+      } else if (T.trees === 'pine') {
+        const H0 = 9 + e(1) * 6; get('beam').rod([x, 0, z], [x, H0 * 0.5, z], 0.22, 0.12, 7, 0.6, 1); const gr = hx(0x2f4a38), wh = [0.95, 0.98, 1.02];
+        for (let k = 0; k < 6; k++) { const y0 = H0 * (0.16 + k * 0.135), R = (2.3 - k * 0.33) * (H0 / 12), n = hi ? 13 : 9, lf = get('leaf'), hh = H0 * 0.24; for (let i = 0; i < n; i++) { const a0 = i / n * 6.283 + k, a1 = (i + 1) / n * 6.283 + k, am = (a0 + a1) / 2, rr = R * (0.8 + 0.4 * e(k * 13 + i)), tp = [x, y0 + hh, z], a = [x + Math.cos(a0) * R * 0.62, y0 + 0.12, z + Math.sin(a0) * R * 0.62], b = [x + Math.cos(a1) * R * 0.62, y0 + 0.12, z + Math.sin(a1) * R * 0.62], m = [x + Math.cos(am) * rr, y0 - 0.2, z + Math.sin(am) * rr], s = e(k * 7 + i) < 0.6 ? wh : sc3(gr, 1.5); lf.tri(tp, m, a, sc3(gr, 1.2), s, gr); lf.tri(tp, b, m, sc3(gr, 1.2), gr, s); } }
+      } else if (T.trees === 'leaf') {
+        const H0 = 6.5 + e(1) * 3; get('beam').rod([x, 0, z], [x + 0.2, H0, z], 0.26, 0.14, 7, 0.6, 1);
+        const lf = get('leaf');
+        for (let k = 0; k < 7; k++) {
+          const a = e(k + 13) * 6.28, rr = k ? 1.35 : 0, R = 1.25 + e(k + 3) * 0.6, cx = x + Math.cos(a) * rr, cz = z + Math.sin(a) * rr, cy = H0 + (e(k + 23) - 0.3) * 1.7, gr = hx([0x4c6b33, 0x587a3a, 0x3f5c2c][k % 3]);
+          lf.geo(new THREE.IcosahedronGeometry(R * 0.82, 1), new THREE.Matrix4().makeTranslation(cx, cy, cz), sc3(gr, 0.3));
+          for (let i = 0, n = hi ? 210 : 120; i < n; i++) {
+            const E = q => h2(i, k * 7 + q, Math.round(sd * 1e4)), u = E(1) * 6.283, v = Math.acos(1 - 2 * E(2)), d = R * (0.82 + 0.3 * E(3)), n0 = [Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u)], p = [cx + n0[0] * d, cy + n0[1] * d * 0.86, cz + n0[2] * d], z1 = 0.2 + E(4) * 0.2, r3 = q => (E(q) - 0.5) * 2 * z1, c = sc3(gr, 0.55 + 0.55 * (n0[1] * 0.5 + 0.5) + 0.5 * E(5));
+            const A = [p[0] + r3(6), p[1] + r3(7), p[2] + r3(8)], B2 = [p[0] + r3(9), p[1] + r3(10), p[2] + r3(11)], C2 = [p[0] - r3(6) * 0.9, p[1] - r3(7) * 0.9 + z1 * 0.4, p[2] - r3(9) * 0.9], N = [n0[0] * 0.8, n0[1] * 0.8 + 0.35, n0[2] * 0.8]; for (const w of [A, B2, C2]) lf.v(w, N, 0, 0, c);
+          }
+        }
+      }
+    };
+    spots.slice(0, q >= 1 ? 26 : 12).forEach(([c, r]) => { const p = c2w(c, r); tree(p.x, p.z, h2(c, r, 86)); });
+    const ex = W * 1.5, ez = H * 1.5, ring = (i, n, pad) => { const a = i / n * 6.283 + h2(i, n, 87) * 0.2, k = 1 / Math.max(Math.abs(Math.cos(a)) / ex, Math.abs(Math.sin(a)) / ez), d = k + pad; return [Math.cos(a) * d + o0.x + ex - 1.5, Math.sin(a) * d + o0.z + ez - 1.5]; };
+    if (T.trees === 'crane') {
+      for (let k = 0; k < 4; k++) {     // liman vinçleri
+        const [x, z] = ring(k, 4, 24), g = get('metal'), y = hx([0xc99a26, 0xb4472c][k % 2]), s = 3.2, Hc = 30; for (const [a, b] of [[-s, -s], [s, -s], [-s, s], [s, s]]) g.rod([x + a, 0, z + b], [x + a, Hc * 0.7, z + b], 0.35, 0.35, 5, y);
+        for (let j = 1; j <= 3; j++) { const yy = Hc * 0.7 * j / 3; for (const [a, b, c, d] of [[-s, -s, s, -s], [-s, s, s, s], [-s, -s, -s, s], [s, -s, s, s]]) { g.rod([x + a, yy, z + b], [x + c, yy, z + d], 0.2, 0.2, 4, y); g.rod([x + a, yy - Hc * 0.23, z + b], [x + c, yy, z + d], 0.12, 0.12, 4, y); } }
+        const dx = -Math.sign(x) || 1; for (const b of [-1.2, 1.2]) { g.rod([x - dx * 14, Hc * 0.74, z + b], [x + dx * 26, Hc * 0.74, z + b], 0.3, 0.3, 4, y); } for (let j = 0; j < 12; j++) g.rod([x - dx * 14 + dx * j * 3.4, Hc * 0.74, z - 1.2], [x - dx * 14 + dx * (j + 0.5) * 3.4, Hc * 0.74, z + 1.2], 0.1, 0.1, 4, y);
+        g.rod([x, Hc * 0.7, z], [x, Hc, z], 0.3, 0.3, 5, y); g.rod([x, Hc, z], [x + dx * 20, Hc * 0.74, z], 0.08, 0.08, 4, dark); g.rod([x, Hc, z], [x - dx * 12, Hc * 0.74, z], 0.08, 0.08, 4, dark); get('paint').box(x - 1.2, Hc * 0.66, z - 1.2, x + 1.2, Hc * 0.74, z + 1.2, 1, hx(0xd8d8d0));
+      }
+      for (let k = 0; k < 40; k++) { const [x, z] = ring(k, 40, 5 + 14 * h2(k, 1, 88)), n = 2 + Math.floor(h2(k, 2, 88) * 4), al = h2(k, 3, 88) < 0.5; for (let j = 0; j < n; j++) { const col = hx([0x2f6a96, 0x9c3f2c, 0x3f7a55, 0xc08a2e, 0x7b8087][Math.floor(h2(k, j, 89) * 5)]), a = al ? 6 : 1.25, b = al ? 1.25 : 6; get('contain').box(x - a, j * 2.6, z - b, x + a, j * 2.6 + 2.55, z + b, 2.2, sc3(col, 1.7)); } }
+    } else {
+      for (let k = 0; k < 64; k++) { const [x, z] = ring(k, 64, 8 + 44 * h2(k, 1, 88)), hh = 6 + h2(k, 2, 88) * 8, a = 3 + h2(k, 3, 88) * 5, b = 3 + h2(k, 4, 88) * 5, m = 'wall' + (theme === 'snow' ? 0 : k % 3); get(m).box(x - a, 0, z - b, x + a, hh, z + b, T.mats[m][0] === 'plaster' ? 8 : 4, 0.95); get('trim').box(x - a - 0.15, hh, z - b - 0.15, x + a + 0.15, hh + 0.3, z + b + 0.15, 2, 1); if (T.snowcap) get('snowcap').box(x - a - 0.2, hh + 0.3, z - b - 0.2, x + a + 0.2, hh + 0.6, z + b + 0.2, 4, 1); }
+      for (let k = 0; k < (q >= 1 ? 26 : 10); k++) { const [x, z] = ring(k, 26, 5 + 26 * h2(k, 5, 88)); tree(x, z, h2(k, 6, 88), 1.1); }
+      if (theme === 'desert' || theme === 'town') for (let k = 0; k < 2; k++) {      // minare / çan kulesi
+        const [x, z] = ring(k * 2 + 0.35, 4, 22 + k * 14), g = get('wall0'), us = 3; const col = 1.02;
+        if (theme === 'desert') { g.rod([x, 0, z], [x, 20, z], 1.7, 1.45, 14, col, us); get('trim').rod([x, 20, z], [x, 20.8, z], 1.6, 2.3, 14, 0.95, us); get('trim').rod([x, 20.8, z], [x, 21.7, z], 2.3, 2.3, 14, 1, us); g.rod([x, 21.7, z], [x, 26, z], 1.05, 1, 12, col, us); get('paint').geo(new THREE.SphereGeometry(1.35, 16, 10, 0, 6.283, 0, 1.65), new THREE.Matrix4().makeTranslation(x, 26, z).multiply(new THREE.Matrix4().makeScale(1, 1.5, 1)), hx(0x4f8578)); get('metal').rod([x, 27.9, z], [x, 29.4, z], 0.07, 0.03, 6, hx(0xc9a24a)); }
+        else { get('wall1').box(x - 2.4, 0, z - 2.4, x + 2.4, 20, z + 2.4, 8, 1); get('trim').box(x - 2.7, 20, z - 2.7, x + 2.7, 20.6, z + 2.7, 2, 1); const t = [x, 28, z], C = [[x - 2.8, 20.6, z - 2.8], [x + 2.8, 20.6, z - 2.8], [x + 2.8, 20.6, z + 2.8], [x - 2.8, 20.6, z + 2.8]]; for (let i = 0; i < 4; i++) get('paint').tri(C[(i + 1) % 4], C[i], t, hx(0x7a3b2c)); }
+      }
+    }
+    // uzak tepeler (tek ağ, pusla solan)
+    const hills = new RB(), hc = hx(({ desert: 0xb89a70, harbor: 0x6f7c86, snow: 0xe6edf4, town: 0x6d8754 })[theme]), rock = hx(({ desert: 0x96754e, harbor: 0x59666f, snow: 0x7f8b98, town: 0x55703f })[theme]), nh = 72, rows = 5, amp = { desert: 26, harbor: 14, snow: 62, town: 34 }[theme];
+    const hp = (i, j) => { const a = (i % nh) / nh * 6.283, t = j / (rows - 1), n = Math.sin(a * 3 + 1) * 0.3 + Math.sin(a * 7 + 2) * 0.22 + Math.sin(a * 17) * 0.13 + 0.7 + (h2(i % nh, j, 97) - 0.5) * 0.35, d = 190 + t * 95; return [Math.cos(a) * d, -2 + Math.pow(t, 1.25) * amp * Math.max(0.12, n), Math.sin(a) * d]; };
+    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < nh; i++) { const a = hp(i, j), b = hp(i + 1, j), c = hp(i + 1, j + 1), d = hp(i, j + 1), k1 = h2(i, j, 98) < 0.45 ? rock : hc, k2 = h2(i, j, 99) < 0.45 ? rock : hc; hills.tri(b, a, d, k1); hills.tri(b, d, c, k2); }
+
+    // ================= MALZEMELER & AĞLAR =================
+    const group = new THREE.Group(), mk = {}, needs = k => {
+      if (T.mats[k]) return RealTex.material(T.mats[k][0], T.mats[k][1]);
+      switch (k) {
+        case 'crate': return RealTex.material('wood', { seed: 99, light: T.woodL, dark: T.woodD, planks: 5, small: 1 });
+        case 'crate2': return T.metalCrate ? RealTex.material('sheet', { seed: 111, base: T.woodL2, ribs: 10, metal: 0.4, small: 1 }) : RealTex.material('wood', { seed: 111, light: T.woodL2, dark: T.woodD2, planks: 5, small: 1 });
+        case 'beam': return RealTex.material('wood', { seed: 141, light: T.trees === 'palm' ? 0x9a7c55 : 0x7d6247, dark: 0x4a3522, planks: 4, small: 1 });
+        case 'roof': return RealTex.material('roof', { seed: 151, base: T.roof || 0xa4553a, small: 1 });
+        case 'contain': return RealTex.material('sheet', { seed: 161, base: 0x9a9a9a, ribs: 10, metal: 0.3, small: 1 });
+        case 'snowcap': return RealTex.material('snow', { seed: 171, base: 0xf1f5fa, shade: 0xd3deeb, small: 1 });
+        case 'paint': return RealTex.plain({ rough: 0.62 });
+        case 'metal': return RealTex.plain({ rough: 0.42, metal: 0.75, env: 0.9 });
+        case 'glass': return RealTex.plain({ rough: 0.08, metal: 0.55, env: 1 });
+        case 'leaf': return RealTex.plain({ rough: 0.8, extra: { side: THREE.DoubleSide } });
+        case 'cloth': return RealTex.plain({ rough: 0.95, extra: { side: THREE.DoubleSide } });
+        case 'glow': return new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+      }
+      return RealTex.plain({});
+    };
+    const NOCAST = { sand: 1, tsand: 1, tiles: 1, tunnelFloor: 1, concrete: 1, glow: 1, glass: 1 };
+    for (const k in B) { const m = B[k].mesh(needs(k)); m.name = k; m.receiveShadow = k !== 'glow'; m.castShadow = !NOCAST[k]; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); mk[k] = m.material; }
+    const hm = hills.mesh(q >= 1 ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }) : new THREE.MeshLambertMaterial({ vertexColors: true })); group.add(hm);
+    // oyun alanı dışındaki zemin
+    const og = new THREE.PlaneGeometry(760, 760); og.rotateX(-Math.PI / 2); { const U = og.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * 190, U.getY(i) * 190); og.setAttribute('color', new THREE.BufferAttribute(new Float32Array(U.count * 3).fill(0.95), 3)); }
+    const om = new THREE.Mesh(og, theme === 'town' ? new THREE.MeshLambertMaterial({ color: hx3(0x74834f) }) : mk.sand || mk.tsand); om.position.y = -0.06; group.add(om);
+    const sun = { x: T.sun[0], y: T.sun[1], z: T.sun[2] }, st = RealTex.sky(T.sky, sun);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 48, 24), new THREE.MeshBasicMaterial({ map: st, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })); sky.renderOrder = -10; sky.name = 'sky'; group.add(sky);
+    if (T.snowcap && q >= 1) group.add(snowfall(hi ? 2600 : 1300));
+    RealTex.freeFields();
+    return { group, T, skyTex: st, sun };
+  }
+  const hx3 = h => new THREE.Color(h).convertSRGBToLinear();
+  // kar yağışı: kamera etrafında sarmalanan noktalar (tamamen GPU'da)
+  function snowfall(n) {
+    const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), s = new Float32Array(n); for (let i = 0; i < n; i++) { p[i * 3] = Math.random() * 36; p[i * 3 + 1] = Math.random() * 18; p[i * 3 + 2] = Math.random() * 36; s[i] = Math.random(); }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('sd', new THREE.BufferAttribute(s, 1));
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, c: { value: new THREE.Vector3() }, h: { value: 600 } },
+      vertexShader: 'attribute float sd; uniform float t,h; uniform vec3 c; varying float a; void main(){ vec3 B=vec3(36.,18.,36.); vec3 q=position; q.y-=t*(1.1+sd); q.x+=sin(t*.6+sd*30.)*.5+t*.35; q.z+=cos(t*.5+sd*20.)*.4; q=mod(q-c+B*.5,B)-B*.5+c; vec4 mv=modelViewMatrix*vec4(q,1.); float d=-mv.z; a=smoothstep(18.,6.,d)*smoothstep(.4,1.6,d); gl_PointSize=clamp((.022+.02*sd)*h/max(.1,d),1.,9.); gl_Position=projectionMatrix*mv; }',
+      fragmentShader: 'varying float a; void main(){ float r=length(gl_PointCoord-.5); gl_FragColor=vec4(1.,1.,1.,smoothstep(.5,.15,r)*a*.85); }' });
+    const o = new THREE.Points(g, m); o.frustumCulled = false; o.name = 'snowfall'; o.onBeforeRender = (r, sc, cam) => { m.uniforms.t.value = performance.now() / 1000 % 3600; m.uniforms.c.value.setFromMatrixPosition(cam.matrixWorld); m.uniforms.h.value = r.domElement.height; }; return o;
+  }
+  return { build, TH };
 })();
 
 </script>
@@ -1966,11 +2672,45 @@ const MAP = (function () {
   };
   M.env = () => ENV[(M.info && M.info.theme) || 'desert'];
 
+  // site harfleri: siteye bakan en yakın iki duvar yüzü [sütun, satır, yönC, yönR, harf]
+  function letterFaces() {
+    const L = []; if (M.info.hidden) return L;
+    for (const s of ['A', 'B']) {
+      const cen = M.POS.site[s]; const [cc, cr] = w2c(cen.x, cen.z);
+      const cands = [];
+      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+        if (cell(c, r) !== s) continue;
+        for (const [dc, dr] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (cell(c + dc, r + dr) === '#') cands.push({ c, r, dc, dr, d: Math.hypot(c - cc, r - cr) });
+      }
+      cands.sort((a, b) => a.d - b.d);
+      const used = [];
+      for (const k of cands) {
+        if (used.length >= 2) break;
+        if (used.some(u => u.dc === k.dc && u.dr === k.dr)) continue;
+        used.push(k); L.push(Object.assign(k, { s }));
+      }
+    }
+    return L;
+  }
+  function addLetters() {
+    for (const k of letterFaces()) {
+      const p = c2w(k.c, k.r);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshLambertMaterial({ map: Tex.siteLetter(k.s), transparent: true, depthWrite: false }));
+      m.position.set(p.x + k.dc * 1.48, 3.1, p.z + k.dr * 1.48);
+      m.rotation.y = k.dr === -1 ? 0 : k.dr === 1 ? Math.PI : k.dc === -1 ? Math.PI / 2 : -Math.PI / 2;
+      group.add(m);
+    }
+  }
   let group = null;
   function build(scene) {
     if (group) {
       scene.remove(group);
-      group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } } });
+      group.traverse(o => { if (o.isMesh || o.isPoints) { o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); if (m.normalMap) m.normalMap.dispose(); m.dispose(); if (typeof RealTex !== 'undefined') RealTex.forget(m); } } });
+    }
+    M.real = null;
+    if (Tex.REAL) {      // gerçekçi stil: ayrıntılı geometri ve malzemeler (çarpışma kutuları aynı)
+      const R = RealMap.build({ M, W, H, cell, c2w, letterFaces: () => letterFaces().map(k => [k.c + k.dc, k.r + k.dr, -k.dc, -k.dr]) });
+      group = R.group; M.real = R; addLetters(); scene.add(group); return group;
     }
     const theme = M.info.theme;
     const mats = themeMats(theme), env = ENV[theme];
@@ -1998,26 +2738,7 @@ const MAP = (function () {
     }
     for (const k in mats) if (!B[k]) { if (mats[k].map) mats[k].map.dispose(); mats[k].dispose(); }
     // site harfleri: siteye bakan en yakın duvar yüzüne
-    if (!M.info.hidden) for (const s of ['A', 'B']) {
-      const cen = M.POS.site[s]; const [cc, cr] = w2c(cen.x, cen.z);
-      const cands = [];
-      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
-        if (cell(c, r) !== s) continue;
-        for (const [dc, dr] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (cell(c + dc, r + dr) === '#') cands.push({ c, r, dc, dr, d: Math.hypot(c - cc, r - cr) });
-      }
-      cands.sort((a, b) => a.d - b.d);
-      const used = [];
-      for (const k of cands) {
-        if (used.length >= 2) break;
-        if (used.some(u => u.dc === k.dc && u.dr === k.dr)) continue;
-        used.push(k);
-        const p = c2w(k.c, k.r);
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshLambertMaterial({ map: Tex.siteLetter(s), transparent: true, depthWrite: false }));
-        m.position.set(p.x + k.dc * 1.48, 3.1, p.z + k.dr * 1.48);
-        m.rotation.y = k.dr === -1 ? 0 : k.dr === 1 ? Math.PI : k.dc === -1 ? Math.PI / 2 : -Math.PI / 2;
-        group.add(m);
-      }
-    }
+    addLetters();
     const out = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: env.out }));
     out.rotation.x = -Math.PI / 2; out.position.y = -0.02; group.add(out);
     const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 12), new THREE.MeshBasicMaterial({ map: Tex.sky(env.sky), side: THREE.BackSide, fog: false, depthWrite: false }));
@@ -2626,7 +3347,8 @@ const Models = (function () {
     const o = Object.assign({}, opt); const rough = o.rough === undefined ? 0.85 : o.rough, metal = o.metal || 0; delete o.rough; delete o.metal;
     if (o.color !== undefined) o.color = new THREE.Color(o.color).convertSRGBToLinear();   // koyu tonlar gerçekten koyu görünsün
     if (o.emissive !== undefined) o.emissive = new THREE.Color(o.emissive).convertSRGBToLinear();
-    const m = q >= 2 ? new THREE.MeshStandardMaterial(Object.assign({ roughness: rough, metalness: metal }, o)) : new THREE.MeshLambertMaterial(o);
+    const rl = Tex.REAL && S.graphics >= 1, m = q >= 2 || rl ? new THREE.MeshStandardMaterial(Object.assign({ roughness: rough, metalness: metal }, o)) : new THREE.MeshLambertMaterial(o);
+    if (rl) RealTex.regEnv(m, 0.85);
     return (hqMatCache[k] = m);
   }
   // yuvarlatılmış kutu (normaller kavise göre)
@@ -2827,11 +3549,42 @@ const Models = (function () {
 'use strict';
 const GunModels = (function () {
   const mc = {};
+  // Gerçekçi stil: metal yansıması, polimer dokusu, ahşap damarı ve kenar aşınması gölgelendiricide (nesne uzayında) hesaplanır
+  const REAL = typeof Tex !== 'undefined' && Tex.REAL && S.graphics >= 1, SEG = REAL ? (S.graphics >= 2 ? 2 : 1.5) : 1;
+  const GLSL = `
+    varying highp vec3 vObj; uniform float uKind;
+    float gh( highp vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+    float gn( highp vec3 x ) { highp vec3 i = floor( x ); vec3 f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+      return mix( mix( mix( gh( i ), gh( i + vec3( 1, 0, 0 ) ), f.x ), mix( gh( i + vec3( 0, 1, 0 ) ), gh( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( gh( i + vec3( 0, 0, 1 ) ), gh( i + vec3( 1, 0, 1 ) ), f.x ), mix( gh( i + vec3( 0, 1, 1 ) ), gh( i + vec3( 1 ) ), f.x ), f.y ), f.z ); }
+    float gRough, gMetal, gWear;`;
+  // köşe rengi: r = aşınma (kenar), g = oyuk gölgesi. mapGLSL verilirse (skin) taban renginin üstüne karıştırılır.
+  function patch(sh, kind, mapGLSL) {
+    sh.uniforms.uKind = { value: kind };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying highp vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vObj = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL).replace('#include <map_fragment>', mapGLSL ? '' : '#include <map_fragment>')
+      .replace('#include <color_fragment>', `
+        float fw = length( fwidth( vObj ) ), nA = gn( vObj * 26.0 + 3.0 ), nB = mix( gn( vObj * 190.0 ), 0.5, smoothstep( 0.002, 0.006, fw ) ), scr = gn( vec3( vObj.x * 40.0, vObj.y * 260.0 + vObj.z * 30.0, vObj.z * 9.0 ) );
+        gRough = 0.0; gMetal = 0.0;
+        if ( uKind > 1.5 ) { float ring = gn( vec3( vObj.x * 70.0, vObj.y * 95.0 + nA * 2.2, vObj.z * 6.0 ) ), fib = gn( vec3( vObj.x * 300.0, vObj.y * 420.0, vObj.z * 16.0 ) ); diffuseColor.rgb *= mix( vec3( 0.34, 0.24, 0.17 ), vec3( 1.18, 1.06, 0.9 ), clamp( ring * 0.75 + fib * 0.35 - 0.05, 0.0, 1.0 ) ) * ( 0.85 + 0.3 * nA ); gRough = ( fib - 0.5 ) * 0.25; }
+        else { diffuseColor.rgb *= 0.82 + 0.36 * nA; gRough = ( nA - 0.5 ) * 0.26 + ( scr - 0.5 ) * ( uKind < 0.5 ? 0.2 : 0.06 ) + ( nB - 0.5 ) * 0.1; }
+        ${mapGLSL || ''}
+        gWear = clamp( vColor.r * smoothstep( 0.3, 0.72, nB * 0.55 + nA * 0.6 ), 0.0, 1.0 ) * ( uKind < 0.5 ? 0.85 : 0.35 );
+        diffuseColor.rgb = mix( diffuseColor.rgb, uKind < 0.5 ? vec3( 0.42, 0.42, 0.43 ) : diffuseColor.rgb * 2.4 + 0.03, gWear ) * vColor.g; gMetal = uKind < 0.5 ? gWear * 0.3 : 0.0; gRough -= gWear * 0.08;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp( roughnessFactor + gRough, 0.12, 1.0 );')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = clamp( metalnessFactor + gMetal, 0.0, 1.0 );')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if ( uKind > 0.5 && fw < 0.004 ) { highp vec3 q = uKind > 1.5 ? vObj * vec3( 260.0, 340.0, 14.0 ) : vec3( dot( vObj, vec3( 0.62, 0.55, 0.56 ) ), dot( vObj, vec3( -0.68, 0.73, 0.04 ) ), dot( vObj, vec3( -0.39, -0.4, 0.83 ) ) ) * 1150.0; float n0 = gn( q ); vec3 gd = vec3( gn( q + vec3( 0.6, 0, 0 ) ), gn( q + vec3( 0, 0.6, 0 ) ), gn( q + vec3( 0, 0, 0.6 ) ) ) - n0; normal = normalize( normal - ( viewMatrix * vec4( gd, 0.0 ) ).xyz * ( 1.0 - smoothstep( 0.0008, 0.004, fw ) ) * ( uKind > 1.5 ? 0.3 : 0.26 ) ); }`);
+  }
+  function realMat(color, kind, rough, metal) {      // kind: 0 metal, 1 polimer/boya, 2 ahşap
+    const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, vertexColors: true });
+    m.userData.gun = kind; m.onBeforeCompile = sh => patch(sh, kind); m.customProgramCacheKey = () => 'gunreal'; RealTex.regEnv(m, 1); return m;
+  }
   function M(color, kind) {
     const k = color + (kind || 'p');
     if (mc[k]) return mc[k];
     // renkler sRGB olarak verilir; doğrusal uzaya çevrilir (aksi halde soluk/gri görünür)
     const col = new THREE.Color(color).convertSRGBToLinear();
+    if (REAL) { const l = (col.r + col.g + col.b) / 3; return (mc[k] = kind === 'matte' ? realMat(l > 0.04 && l < 0.4 ? col.multiplyScalar(0.62) : col, 1, 0.6, 0) : realMat(l < 0.1 ? col.multiplyScalar(2.6) : col, 0, l < 0.1 ? 0.4 : 0.3, l < 0.1 ? 0.72 : 0.9)); }
     if (kind === 'matte') mc[k] = new THREE.MeshLambertMaterial({ color: col });
     else mc[k] = new THREE.MeshPhongMaterial({ color: col, specular: 0x222222, shininess: 30 });
     return mc[k];
@@ -2839,6 +3592,7 @@ const GunModels = (function () {
   let woodTex = null;
   function wood(tint) {
     const k = 'wood' + tint; if (mc[k]) return mc[k];
+    if (REAL) { const m = (mc[k] = realMat(new THREE.Color(0x7c4a2b).convertSRGBToLinear().multiply(new THREE.Color(tint)), 2, 0.42, 0)); m.userData.wood = 1; return m; }
     if (!woodTex) {
       const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
       x.fillStyle = '#8a5a2c'; x.fillRect(0, 0, 64, 64);
@@ -2849,47 +3603,98 @@ const GunModels = (function () {
     mc[k] = new THREE.MeshPhongMaterial({ map: woodTex, color: new THREE.Color(tint), specular: 0x120c06, shininess: 14 });
     return mc[k];
   }
-  // silüetten kalınlıklı parça
-  function ext(pts, depth, m, bevel) {
+  // silüetten kalınlıklı parça; pah (bevel) yüzeyleri "aşınma" olarak işaretlenir
+  // köşeleri r yarıçapla yuvarlayan yol (p[2] verilirse o köşeye özel yarıçap)
+  function path(pts, r, P) {
+    const n = pts.length, at = (a, b, d) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, k = Math.min(0.42, d / l); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+    pts.forEach((p, i) => { const R = p[2] === undefined ? r : p[2], a = pts[(i + n - 1) % n], b = pts[(i + 1) % n]; if (R > 0) { const q = at(p, a, R), w = at(p, b, R); i ? P.lineTo(q[0], q[1]) : P.moveTo(q[0], q[1]); P.quadraticCurveTo(p[0], p[1], w[0], w[1]); } else i ? P.lineTo(p[0], p[1]) : P.moveTo(p[0], p[1]); });
+    P.closePath(); return P;
+  }
+  function ext(pts, depth, m, bevel, holes, r) {
     bevel = bevel === undefined ? 0.004 : bevel;
     const sh = new THREE.Shape();
-    pts.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1]));
+    if (REAL) { path(pts, r === undefined ? (bevel >= 0.002 ? 0.007 : 0) : r, sh); (holes || []).forEach(h => sh.holes.push(path(h, 0.008, new THREE.Path()))); }
+    else pts.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1]));
     const d = Math.max(0.001, depth - 2 * bevel);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, steps: 1, curveSegments: 3 });
+    const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: REAL && bevel >= 0.005 ? 2 : 1, steps: 1, curveSegments: REAL ? 5 : 3 });
     g.translate(0, 0, -d / 2); g.rotateY(Math.PI / 2);
+    if (REAL) {
+      const P = g.attributes.position, c = new Float32Array(P.count * 3);
+      for (let i = 0; i < P.count; i += 3) { const a = [0, 1, 2].map(k => Math.abs(P.getX(i + k))), w = Math.max(...a) - Math.min(...a) > bevel * 0.25 && Math.min(...a) > d / 2 - 1e-5 ? 1 : 0; for (let k = 0; k < 3; k++) { c[(i + k) * 3] = w; c[(i + k) * 3 + 1] = 1; } }
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    }
     return new THREE.Mesh(g, m);
   }
   const rect = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  // pahlı silindir (kenar halkası aşınır)
+  function chamfer(r0, r1, len, seg) {
+    const c = Math.min(0.0016, len * 0.2, Math.min(r0, r1) * 0.25), p = [], n = [], col = [], R = [[r0 - c, -len / 2], [r0, -len / 2 + c], [r1, len / 2 - c], [r1 - c, len / 2]];
+    const A = (r, y, a, nr, ny, w) => { const l = Math.hypot(nr, ny) || 1; p.push(Math.cos(a) * r, y, -Math.sin(a) * r); n.push(Math.cos(a) * nr / l, ny / l, -Math.sin(a) * nr / l); col.push(w, 1, 0); };
+    for (let i = 0; i < seg; i++) {
+      const a = i / seg * 6.28319, b = (i + 1) / seg * 6.28319;
+      for (let k = 0; k < 3; k++) { const [ra, ya] = R[k], [rb, yb] = R[k + 1], nr = yb - ya, ny = ra - rb, w = k === 1 ? 0 : 1; A(ra, ya, a, nr, ny, w); A(ra, ya, b, nr, ny, w); A(rb, yb, b, nr, ny, w); A(ra, ya, a, nr, ny, w); A(rb, yb, b, nr, ny, w); A(rb, yb, a, nr, ny, w); }
+      A(0, -len / 2, 0, 0, -1, 0); A(R[0][0], -len / 2, b, 0, -1, 0); A(R[0][0], -len / 2, a, 0, -1, 0); A(0, len / 2, 0, 0, 1, 0); A(R[3][0], len / 2, a, 0, 1, 0); A(R[3][0], len / 2, b, 0, 1, 0);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
+  }
+  const cylG = (rt, rb, len, seg) => REAL ? chamfer(rb, rt, len, Math.max(seg, Math.round(seg * SEG))) : new THREE.CylinderGeometry(rt, rb, len, seg);
   function cyl(r0, r1, len, m, uc, v, seg, x) {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, seg || 10), m);
+    const mesh = new THREE.Mesh(cylG(r1, r0, len, seg || 10), m);
     mesh.rotation.x = -Math.PI / 2; mesh.position.set(x || 0, v || 0, -uc); return mesh;
   }
-  function bx(w, h, len, m, uc, v, x) { const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), m); mesh.position.set(x || 0, v, -uc); return mesh; }
-  function vcyl(r, h, m, uc, v, x, seg) { const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg || 8), m); mesh.position.set(x || 0, v, -uc); return mesh; }
-  function xcyl(r, len, m, uc, v, x) { const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), m); mesh.rotation.z = Math.PI / 2; mesh.position.set(x || 0, v, -uc); return mesh; }
+  function bx(w, h, len, m, uc, v, x) {
+    const mn = Math.min(w, h, len); let mesh;
+    if (REAL && mn > 0.0045 && m.userData.gun !== undefined) { mesh = ext(rect(-len / 2, len / 2, -h / 2, h / 2).map(p => [p[0] * (1 - 2 * mn * 0.12 / len), p[1] * (1 - 2 * mn * 0.12 / h)]), w, m, mn * 0.12, null, 0); }
+    else mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), m);
+    mesh.position.set(x || 0, v, -uc); return mesh;
+  }
+  function vcyl(r, h, m, uc, v, x, seg) { const mesh = new THREE.Mesh(cylG(r, r, h, seg || 8), m); mesh.position.set(x || 0, v, -uc); return mesh; }
+  function xcyl(r, len, m, uc, v, x) { const mesh = new THREE.Mesh(cylG(r, r, len, 8), m); mesh.rotation.z = Math.PI / 2; mesh.position.set(x || 0, v, -uc); return mesh; }
 
+  // ---- gerçekçi stilde ek ayrıntılar (düşük stillerde boş geçer) ----
+  let lensM = null; const lens = () => lensM || (lensM = REAL ? RealTex.regEnv(new THREE.MeshStandardMaterial({ color: 0x1a0c2c, roughness: 0.05, metalness: 0.95 }), 1.6) : M(C.glass));
+  const CK = () => M(0x0b0b0c, 'matte');
+  // gövde: kovan atma penceresi + sürgü, pimler, emniyet mandalı. w = gövde kalınlığı
+  function rcv(g, w, o) {
+    if (!REAL) return; o = o || {}; const p = o.port || [0.03, 0.1, 0.014], st = M(C.steel), hw = w / 2;
+    if (o.port !== null) { g.add(bx(0.0012, 0.02, p[1] - p[0], CK(), (p[0] + p[1]) / 2, p[2], hw)); g.add(bx(0.003, 0.012, (p[1] - p[0]) * 0.62, M(0xb4b7bb), (p[0] + p[1]) / 2 - (p[1] - p[0]) * 0.14, p[2], hw - 0.0005)); g.add(bx(0.003, 0.0022, p[1] - p[0] + 0.006, st, (p[0] + p[1]) / 2, p[2] - 0.0115, hw)); }
+    for (const [u, v] of o.pins || [[-0.03, -0.012], [0.022, -0.012]]) g.add(xcyl(0.0032, w + 0.0024, M(C.grey), u, v));
+    if (o.sel !== null) { const s2 = o.sel || [-0.012, -0.004]; for (const x of [-hw - 0.001, hw + 0.001]) { g.add(xcyl(0.0052, 0.003, st, s2[0], s2[1], x)); const l = ext(rect(-0.003, 0.02, -0.0022, 0.0022), 0.003, st, 0.0006); l.position.set(x, s2[1], -s2[0]); g.add(l); } }
+  }
+  // şarjör gövdesindeki preslenmiş oluklar
+  function ribs(g, pts, w, m) { if (!REAL) return; for (const [a, b] of pts) for (const x of [-w / 2, w / 2]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = ext(rect(-L / 2, L / 2, -0.0016, 0.0016), 0.0022, m, 0.0007); k.position.set(x, (a[1] + b[1]) / 2, -(a[0] + b[0]) / 2); k.rotation.x = Math.atan2(b[1] - a[1], b[0] - a[0]); g.add(k); } }
+  // el kundağı üstünde yanlamasına oluk/havalandırma
+  function vents(g, us, v, h, len, w, m) { if (!REAL) return; for (const u of us) g.add(ext([[u - len / 2, v - h / 2], [u + len / 2, v - h / 2], [u + len / 2, v + h / 2], [u - len / 2, v + h / 2]], w, m || CK(), 0.0006)); }
   const C = { steel: 0x212326, dark: 0x17181a, poly: 0x1c1d20, grey: 0x55585c, silver: 0x9a9da2, olive: 0x4a5a36, tan: 0x8b7a55, woodA: 0xb9793a, woodD: 0x7a4a22, od: 0x3a4030, glass: 0x1a2a3a };
 
   // ---- ortak parçalar ----
   function grip(g, m, u, slant, len) {
     const s = slant === undefined ? 0.035 : slant, L = len || 0.1;
-    g.add(ext([[u - 0.012, -0.03], [u + 0.03, -0.03], [u + 0.03 - s, -0.03 - L], [u - 0.02 - s, -0.03 - L]], 0.032, m, 0.006));
+    if (!REAL) { g.add(ext([[u - 0.012, -0.03], [u + 0.03, -0.03], [u + 0.03 - s, -0.03 - L], [u - 0.02 - s, -0.03 - L]], 0.032, m, 0.006)); return; }
+    const F = t => u + 0.03 - s * t + 0.0035 * Math.cos(t * 6.283 * 2.6), P = [[u - 0.02, -0.026], [u + 0.032, -0.028]]; for (let i = 1; i <= 9; i++) P.push([F(i / 9), -0.03 - L * i / 9]); P.push([u - 0.022 - s, -0.034 - L]); P.push([u - 0.017 - s * 0.6, -0.03 - L * 0.55]); P.push([u - 0.012, -0.045]);
+    g.add(ext(P, 0.033, m, 0.0085)); for (let i = 0; i < 7; i++) { const t = 0.2 + i * 0.1, k = ext([[u - 0.008 - s * t, -0.03 - L * t], [u + 0.02 - s * t, -0.03 - L * t], [u + 0.02 - s * t, -0.0275 - L * t], [u - 0.008 - s * t, -0.0275 - L * t]], 0.0342, m, 0.0005); g.add(k); }
   }
   function triggerGuard(g, m, u0, u1, v) {
     g.add(bx(0.008, 0.005, u1 - u0, m, (u0 + u1) / 2, v)); g.add(bx(0.008, Math.abs(v) - 0.028, 0.005, m, u1, (v - 0.03) / 2 - 0.001));
-    g.add(bx(0.005, 0.022, 0.006, m, u0 + (u1 - u0) * 0.45, -0.042));
+    if (REAL) { const a = u0 + (u1 - u0) * 0.42; g.add(ext([[a - 0.004, -0.03], [a + 0.004, -0.03], [a + 0.0035, -0.042], [a + 0.007, -0.055], [a + 0.003, -0.056], [a - 0.002, -0.044]], 0.007, M(C.grey), 0.001)); }
+    else g.add(bx(0.005, 0.022, 0.006, m, u0 + (u1 - u0) * 0.45, -0.042));
   }
   function scope(g, u, v, len, r, m) {
     const mm = m || M(C.dark);
     g.add(cyl(r * 0.62, r * 0.62, len, mm, u, v, 12));
     g.add(cyl(r * 0.62, r, len * 0.22, mm, u + len * 0.5, v, 12)); g.add(cyl(r, r, len * 0.12, mm, u + len * 0.67, v, 12));
     g.add(cyl(r * 0.85, r * 0.62, len * 0.16, mm, u - len * 0.5, v, 12)); g.add(cyl(r * 0.85, r * 0.85, len * 0.1, mm, u - len * 0.62, v, 12));
-    g.add(cyl(r * 0.9, r * 0.9, 0.004, M(C.glass), u + len * 0.735, v, 12)); g.add(cyl(r * 0.75, r * 0.75, 0.004, M(C.glass), u - len * 0.675, v, 12));
+    g.add(cyl(r * 0.9, r * 0.9, 0.004, lens(), u + len * 0.735, v, 12)); g.add(cyl(r * 0.75, r * 0.75, 0.004, lens(), u - len * 0.675, v, 12));
     g.add(vcyl(r * 0.42, r * 0.9, mm, u, v + r * 0.75)); g.add(xcyl(r * 0.42, r * 1.0, mm, u, v, r * 0.7));
-    for (const du of [-len * 0.28, len * 0.28]) g.add(bx(r * 1.5, v - 0.03, 0.018, mm, u + du, (v + 0.03) / 2 - r * 0.15));
+    for (const du of [-len * 0.28, len * 0.28]) { g.add(bx(r * 1.5, v - 0.03, 0.018, mm, u + du, (v + 0.03) / 2 - r * 0.15)); if (REAL) { g.add(cyl(r * 0.76, r * 0.76, 0.017, mm, u + du, v, 14)); for (const x of [-r * 0.8, r * 0.8]) g.add(vcyl(0.0026, r * 0.9, M(C.grey), u + du, v, x, 6)); } }
+    if (REAL) { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; g.add(bx(0.0022, r * 0.5, 0.0022, M(C.steel), u + Math.sin(a) * r * 0.42, v + r * 0.95, Math.cos(a) * r * 0.42)); } for (let i = 0; i < 3; i++) g.add(cyl(r * 0.88, r * 0.88, 0.003, M(C.steel), u - len * (0.46 + i * 0.035), v, 14)); }
   }
-  function suppressor(g, u, len, r) { g.add(cyl(r, r, len, M(C.dark), u + len / 2, 0, 12)); g.add(cyl(r * 0.75, r * 0.75, 0.012, M(C.steel), u + 0.004, 0, 10)); return u + len; }
-  function flashHider(g, u, r) { g.add(cyl(r, r, 0.045, M(C.dark), u + 0.02, 0, 8)); return u + 0.045; }
+  function suppressor(g, u, len, r) { g.add(cyl(r, r, len, M(C.dark), u + len / 2, 0, 12)); g.add(cyl(r * 0.75, r * 0.75, 0.012, M(C.steel), u + 0.004, 0, 10)); if (REAL) { for (let i = 0; i < 3; i++) g.add(cyl(r * 1.02, r * 1.02, 0.003, M(C.steel), u + 0.02 + i * 0.009, 0, 14)); g.add(cyl(r * 1.02, r * 1.02, 0.006, M(C.steel), u + len - 0.008, 0, 14)); g.add(cyl(r * 0.45, r * 0.45, 0.002, CK(), u + len, 0, 10)); } return u + len; }
+  function flashHider(g, u, r) {
+    g.add(cyl(r, r, 0.045, M(C.dark), u + 0.02, 0, 8));
+    if (REAL) { for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + 0.3, b = bx(0.0034, 0.0016, 0.024, CK(), u + 0.027, Math.sin(a) * r, Math.cos(a) * r); b.rotation.z = Math.PI / 2 + a; g.add(b); } g.add(cyl(r * 0.62, r * 0.62, 0.002, CK(), u + 0.0432, 0, 10)); g.add(cyl(r * 1.12, r * 1.12, 0.005, M(C.steel), u + 0.001, 0, 10)); }
+    return u + 0.045;
+  }
   function rail(g, u0, u1, v) { g.add(bx(0.022, 0.008, u1 - u0, M(C.dark), (u0 + u1) / 2, v)); const n = Math.floor((u1 - u0) / 0.025); for (let i = 0; i < n; i++) g.add(bx(0.024, 0.004, 0.008, M(C.steel), u0 + 0.012 + i * 0.025, v + 0.005)); }
 
   // ---- UZUN SİLAHLAR ----
@@ -2907,6 +3712,17 @@ const GunModels = (function () {
     g.add(ext([[0.085, -0.03], [0.14, -0.03], [0.165, -0.1], [0.215, -0.2], [0.165, -0.225], [0.115, -0.13]], 0.03, st, 0.004)); // muz şarjör
     grip(g, w, 0.0, 0.03, 0.1); triggerGuard(g, st, 0.015, 0.08, -0.068);
     g.add(xcyl(0.006, 0.03, st, 0.1, 0.012, 0.032));                                                                             // kurma kolu
+    if (REAL) {
+      rcv(g, 0.046, { port: [0.035, 0.125, 0.021], sel: null, pins: [[-0.03, -0.008], [0.012, -0.01], [0.026, 0.004]] });
+      for (const u of [-0.055, -0.03, -0.005, 0.02]) g.add(ext([[u, 0.0355], [u + 0.007, 0.0355], [u + 0.007, 0.0375], [u, 0.0375]], 0.038, st, 0.0008));     // toz kapağı kaburgaları
+      { const l = ext([[-0.055, 0.004], [0.075, 0.0], [0.092, 0.006], [0.092, 0.0], [0.07, -0.0075], [-0.05, -0.006]], 0.0028, st, 0.0007); l.position.x = 0.0245; g.add(l); }                                  // emniyet kolu
+      for (const [u, v] of [[-0.095, 0.004], [-0.095, -0.018], [0.155, -0.018], [0.155, 0.004], [0.06, -0.022]]) g.add(xcyl(0.0036, 0.0485, M(C.grey), u, v));      // perçinler
+      ribs(g, [[[0.1, -0.045], [0.129, -0.13]], [[0.129, -0.13], [0.176, -0.212]], [[0.122, -0.045], [0.147, -0.115]], [[0.147, -0.115], [0.194, -0.2]]], 0.03, st);
+      g.add(ext([[0.158, -0.223], [0.212, -0.196], [0.216, -0.204], [0.162, -0.232]], 0.034, st, 0.0015));                       // şarjör tabanı
+      vents(g, [0.215, 0.25, 0.285, 0.32], 0.026, 0.007, 0.02, 0.0372); for (const v of [-0.024, -0.016, -0.008]) g.add(ext(rect(0.19, 0.35, v, v + 0.0022), 0.0475, w, 0.0005));
+      g.add(ext(rect(0.168, 0.182, -0.036, 0.041), 0.049, st, 0.002)); g.add(ext(rect(0.366, 0.38, -0.033, 0.037), 0.044, st, 0.002)); g.add(cyl(0.0032, 0.0032, 0.29, st, 0.5, -0.0165, 6)); g.add(ext([[-0.378, -0.083], [-0.374, -0.083], [-0.374, 0.002], [-0.378, 0.002]], 0.038, st, 0.001));
+      g.add(bx(0.014, 0.01, 0.004, st, 0.168, 0.054)); for (const x of [-0.009, 0.009]) g.add(bx(0.0035, 0.024, 0.01, st, 0.64, 0.066, x)); g.add(xcyl(0.004, 0.03, st, 0.4, -0.024)); g.add(xcyl(0.004, 0.044, st, -0.3, -0.052));
+    }
     return flashHider(g, 0.7, 0.011);
   };
   B.galil = (g) => {
@@ -2917,6 +3733,7 @@ const GunModels = (function () {
     g.add(cyl(0.0095, 0.0095, 0.32, st, 0.52, 0, 10)); g.add(bx(0.006, 0.05, 0.006, st, 0.6, 0.03)); g.add(bx(0.02, 0.012, 0.05, st, -0.05, 0.046));
     g.add(ext([[0.085, -0.03], [0.14, -0.03], [0.16, -0.12], [0.2, -0.24], [0.15, -0.26], [0.11, -0.14]], 0.03, st, 0.004));
     grip(g, p, 0.0, 0.03, 0.1); triggerGuard(g, st, 0.015, 0.08, -0.068);
+    rcv(g, 0.046, { port: [0.035, 0.125, 0.018] }); ribs(g, [[[0.1, -0.045], [0.127, -0.15]], [[0.127, -0.15], [0.165, -0.245]], [[0.122, -0.045], [0.146, -0.14]]], 0.03, st); vents(g, [0.21, 0.245, 0.28, 0.315, 0.35], 0.012, 0.008, 0.02, 0.0512);
     return flashHider(g, 0.68, 0.011);
   };
   function ar15(g, o) {
@@ -2935,6 +3752,16 @@ const GunModels = (function () {
     g.add(ext([[0.045, -0.03], [0.1, -0.03], [0.125, -0.19], [0.075, -0.2]], 0.026, M(C.grey), 0.004));      // STANAG şarjör
     grip(g, p, 0.0, 0.035, 0.1); triggerGuard(g, st, 0.015, 0.075, -0.066);
     g.add(xcyl(0.007, 0.012, st, 0.06, 0.012, 0.027));
+    if (REAL) {
+      rcv(g, 0.044, { port: [0.025, 0.098, 0.014], pins: [[-0.065, -0.016], [0.13, -0.016], [-0.018, -0.02], [0.012, -0.02]], sel: [-0.04, -0.006] });
+      { const d = ext(rect(0.025, 0.098, -0.006, 0.0025), 0.003, st, 0.0008); d.position.x = 0.0235; g.add(d); const f = ext([[0.02, 0.0], [0.024, 0.0], [0.013, 0.026], [0.002, 0.026], [0.0, 0.018]], 0.005, st, 0.001); f.position.x = 0.0225; g.add(f); }           // toz kapağı, kovan saptırıcı
+      const fa = xcyl(0.0065, 0.016, st, -0.018, 0.016, 0.024); fa.rotation.y = 0.5; g.add(fa); g.add(xcyl(0.005, 0.005, st, 0.108, -0.012, 0.0235)); { const b = ext(rect(0.06, 0.066, -0.016, 0.006), 0.004, st, 0.0008); b.position.x = -0.0235; g.add(b); }    // ileri itici, şarjör mandalı, sürgü tutucu
+      g.add(ext([[-0.112, 0.028], [-0.092, 0.028], [-0.092, 0.036], [-0.112, 0.036]], 0.05, st, 0.0015)); g.add(ext(rect(0.144, 0.158, -0.031, 0.031), 0.058, st, 0.004));                    // kurma kolu, delta halkası
+      for (let i = 0; i < 9; i++) g.add(cyl(0.0268, 0.0268, 0.0045, p, 0.175 + i * (hgL - 0.045) / 8, 0.002, 12)); vents(g, [0, 1, 2, 3, 4, 5].map(i => 0.19 + i * (hgL - 0.08) / 5), 0.002, 0.007, 0.014, 0.0538); g.add(cyl(0.028, 0.028, 0.006, st, 0.15 + hgL - 0.003, 0.002, 14));
+      ribs(g, [[[0.062, -0.055], [0.086, -0.18]], [[0.082, -0.055], [0.106, -0.178]]], 0.026, M(C.grey)); g.add(ext([[0.07, -0.197], [0.127, -0.187], [0.129, -0.195], [0.071, -0.206]], 0.03, CK(), 0.0015));
+      for (let i = 0; i < 4; i++) g.add(cyl(0.0148, 0.0148, 0.003, CK(), -0.13 - i * 0.017, 0.012, 12)); g.add(ext([[-0.337, -0.086], [-0.331, -0.086], [-0.321, 0.035], [-0.327, 0.035]], 0.044, CK(), 0.001)); g.add(xcyl(0.005, 0.046, st, -0.29, -0.07));
+      g.add(xcyl(0.0035, 0.023, M(C.grey), b0 + 0.02, 0.01)); g.add(xcyl(0.0035, 0.023, M(C.grey), b0 + 0.04, 0.01));
+    }
     const tip = b0 + bl;
     return o.supp ? suppressor(g, tip - 0.02, 0.2, 0.019) : flashHider(g, tip, 0.011);
   }
@@ -2947,6 +3774,7 @@ const GunModels = (function () {
     g.add(cyl(0.0085, 0.0085, 0.2, st, 0.4, 0, 10));
     g.add(ext([[-0.21, -0.048], [-0.16, -0.047], [-0.15, -0.2], [-0.2, -0.2]], 0.026, st, 0.004));                                    // arkada düz şarjör
     grip(g, p, 0.0, 0.03, 0.095); triggerGuard(g, p, 0.01, 0.1, -0.075);
+    rcv(g, 0.05, { port: [-0.2, -0.13, 0.01], pins: [[-0.28, 0.0], [0.05, -0.01], [0.17, -0.008]] }); vents(g, [-0.02, 0.03, 0.08, 0.13, 0.18], 0.058, 0.018, 0.03, 0.0195); ribs(g, [[[-0.195, -0.06], [-0.187, -0.19]], [[-0.172, -0.06], [-0.165, -0.19]]], 0.026, st);
     return flashHider(g, 0.5, 0.012);
   };
   B.aug = (g) => {
@@ -2956,6 +3784,7 @@ const GunModels = (function () {
     g.add(cyl(0.0095, 0.0095, 0.3, st, 0.39, 0, 10));
     g.add(ext([[0.25, -0.01], [0.28, -0.01], [0.3, -0.11], [0.27, -0.11]], 0.026, p, 0.006));                                         // katlanır ön kabza
     scope(g, 0.03, 0.075, 0.2, 0.02); grip(g, p, 0.0, 0.03, 0.1); g.add(ext([[0.02, -0.04], [0.11, -0.04], [0.1, -0.13], [0.0, -0.13]], 0.012, p, 0.003));
+    rcv(g, 0.05, { port: [-0.26, -0.18, 0.004], pins: [[-0.1, 0.0], [0.19, 0.0]] }); ribs(g, [0, 1, 2, 3].map(i => [[-0.245 + i * 0.007, -0.08 - i * 0.03], [-0.19 + i * 0.007, -0.08 - i * 0.03]]), 0.028, M(0x2c3126, 'matte')); vents(g, [0.17, 0.195, 0.22], 0.004, 0.016, 0.008, 0.0512);
     return flashHider(g, 0.54, 0.012);
   };
   B.sg553 = (g) => {
@@ -2966,6 +3795,7 @@ const GunModels = (function () {
     g.add(cyl(0.009, 0.009, 0.24, st, 0.49, 0, 10)); g.add(bx(0.006, 0.045, 0.006, st, 0.56, 0.028));
     g.add(ext([[0.08, -0.03], [0.135, -0.03], [0.15, -0.12], [0.18, -0.2], [0.13, -0.22], [0.1, -0.13]], 0.03, M(0x4a4f45, 'matte'), 0.004));
     scope(g, 0.03, 0.078, 0.2, 0.02); grip(g, p, 0.0, 0.03, 0.1); triggerGuard(g, st, 0.015, 0.075, -0.066);
+    rcv(g, 0.046, { port: [0.03, 0.11, 0.014] }); vents(g, [0.21, 0.245, 0.28, 0.315, 0.35], 0.0, 0.014, 0.012, 0.0512); ribs(g, [[[0.098, -0.045], [0.12, -0.14]], [[0.122, -0.045], [0.14, -0.13]]], 0.03, M(0x3a3f35, 'matte'));
     return flashHider(g, 0.61, 0.011);
   };
   // ---- KESKİN NİŞANCI ----
@@ -2979,6 +3809,14 @@ const GunModels = (function () {
     g.add(ext([[0.03, -0.045], [0.1, -0.045], [0.095, -0.1], [0.035, -0.1]], 0.03, st, 0.004));                                          // şarjör
     g.add(xcyl(0.006, 0.05, st, -0.04, 0.03, 0.04)); const kn = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), M(C.dark)); kn.position.set(0.065, 0.03, 0.04); g.add(kn); // sürgü kolu
     scope(g, 0.03, 0.095, 0.3, 0.027);
+    if (REAL) {
+      rcv(g, 0.04, { port: [0.02, 0.115, 0.022], pins: [], sel: [-0.085, 0.02] }); rail(g, -0.1, 0.14, 0.042); const gd = M(0x33472a, 'matte');
+      for (const [u, v] of [[-0.35, -0.02], [-0.24, 0.0], [-0.13, 0.0], [0.06, -0.02], [0.2, -0.014], [0.3, -0.016], [-0.35, -0.08]]) { g.add(xcyl(0.0045, 0.0535, M(C.grey), u, v)); g.add(xcyl(0.0022, 0.054, CK(), u, v)); }
+      g.add(ext([[-0.424, -0.102], [-0.414, -0.102], [-0.394, 0.03], [-0.404, 0.03]], 0.054, CK(), 0.002)); for (let i = 0; i < 6; i++) g.add(ext(rect(0.14 + i * 0.03, 0.155 + i * 0.03, -0.03, -0.026), 0.053, gd, 0.0006));
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; g.add(bx(0.0035, 0.0035, 0.32, CK(), 0.56, 0.018 + Math.sin(a) * 0.0112, Math.cos(a) * 0.0112)); }                                                           // yivli namlu
+      for (const du of [-0.012, 0.004, 0.018]) vents(g, [0.87 + du], 0.018, 0.016, 0.006, 0.0405); g.add(cyl(0.008, 0.008, 0.002, CK(), 0.9005, 0.018, 10));
+      for (const x of [-0.014, 0.014]) { const L = cyl(0.0055, 0.0055, 0.2, st, 0.42, -0.034, 8, x); L.rotation.x = -Math.PI / 2 + 0.05; g.add(L); g.add(cyl(0.0075, 0.0075, 0.022, CK(), 0.525, -0.04, 8, x)); } g.add(bx(0.045, 0.02, 0.022, st, 0.325, -0.036)); triggerGuard(g, st, 0.0, 0.05, -0.075);
+    }
     g.userData.bore = 0.018; return 0.9;
   };
   B.ssg08 = (g) => {
@@ -2989,6 +3827,7 @@ const GunModels = (function () {
     g.add(ext([[0.03, -0.04], [0.085, -0.04], [0.08, -0.085], [0.035, -0.085]], 0.026, st, 0.003));
     g.add(xcyl(0.005, 0.045, st, -0.04, 0.026, 0.035));
     scope(g, 0.02, 0.085, 0.26, 0.022);
+    if (REAL) { rcv(g, 0.036, { port: [0.02, 0.1, 0.02], pins: [], sel: [-0.08, 0.018] }); rail(g, -0.09, 0.12, 0.038); for (const [u, v] of [[-0.33, -0.02], [-0.14, 0.0], [0.05, -0.02], [0.2, -0.014]]) g.add(xcyl(0.004, 0.0455, M(C.grey), u, v)); g.add(ext([[-0.404, -0.087], [-0.394, -0.087], [-0.384, 0.028], [-0.394, 0.028]], 0.046, CK(), 0.002)); triggerGuard(g, st, 0.0, 0.045, -0.07); for (let i = 0; i < 5; i++) g.add(ext(rect(0.12 + i * 0.032, 0.137 + i * 0.032, -0.028, -0.0245), 0.045, p, 0.0006)); }
     g.userData.bore = 0.016; return 0.76;
   };
   function autoSniper(g, o) {
@@ -3002,6 +3841,7 @@ const GunModels = (function () {
       : ext([[0.07, -0.035], [0.13, -0.035], [0.135, -0.17], [0.08, -0.17]], 0.03, st, 0.004));
     grip(g, p, 0.0, 0.03, 0.1); triggerGuard(g, st, 0.015, 0.07, -0.068);
     scope(g, 0.04, 0.085, 0.27, 0.023);
+    rcv(g, 0.046, { port: [0.05, 0.14, 0.014] }); vents(g, [0.24, 0.285, 0.33, 0.375, 0.42], 0.0, 0.014, 0.018, 0.0475);
     return flashHider(g, 0.78, 0.012);
   }
   B.g3sg1 = g => autoSniper(g, { col: 0x3a3b30 });
@@ -3016,6 +3856,7 @@ const GunModels = (function () {
     g.add(ext([[0.055, -0.03], [0.1, -0.03], [0.12, -0.11], [0.155, -0.2], [0.11, -0.21], [0.075, -0.12]], 0.024, st, 0.003));
     g.add(bx(0.02, 0.014, 0.03, st, -0.07, 0.05));
     grip(g, p, 0.0, 0.03, 0.1); triggerGuard(g, p, 0.012, 0.07, -0.066);
+    rcv(g, 0.04, { port: [0.03, 0.09, 0.02], pins: [[-0.07, -0.01], [0.02, -0.018], [0.105, -0.012]], sel: [-0.02, -0.012] }); ribs(g, [[[0.072, -0.04], [0.092, -0.12]], [[0.092, -0.12], [0.126, -0.2]]], 0.024, st); vents(g, [0.15, 0.18, 0.21, 0.24], -0.017, 0.004, 0.02, 0.0452); if (REAL) { g.add(xcyl(0.005, 0.022, st, 0.17, 0.024, -0.026)); g.add(ext([[-0.326, -0.067], [-0.318, -0.067], [-0.318, 0.031], [-0.326, 0.031]], 0.038, CK(), 0.0015)); }
     g.userData.bore = 0.0; return 0.34;
   };
   B.ump45 = (g) => {
@@ -3025,6 +3866,7 @@ const GunModels = (function () {
     g.add(ext([[0.06, -0.035], [0.11, -0.035], [0.115, -0.22], [0.065, -0.22]], 0.03, st, 0.004));
     g.add(cyl(0.01, 0.01, 0.07, st, 0.29, 0, 8)); rail(g, -0.06, 0.2, 0.046); g.add(bx(0.006, 0.03, 0.006, st, 0.23, 0.066));
     grip(g, p, 0.0, 0.03, 0.1); triggerGuard(g, p, 0.012, 0.055, -0.066);
+    rcv(g, 0.046, { port: [0.04, 0.11, 0.018], pins: [[-0.07, -0.01], [0.14, -0.012], [0.22, -0.012]] }); ribs(g, [0, 1, 2].map(i => [[0.073 + i * 0.012, -0.05], [0.078 + i * 0.012, -0.21]]), 0.03, st); vents(g, [0.16, 0.19, 0.22], 0.0, 0.012, 0.014, 0.0472);
     return 0.325;
   };
   B.p90 = (g) => {
@@ -3033,6 +3875,7 @@ const GunModels = (function () {
     g.add(ext([[-0.2, 0.036], [0.1, 0.04], [0.1, 0.062], [-0.2, 0.058]], 0.04, M(0x6b6f5c, 'matte'), 0.006));                            // üstte yatay şarjör
     g.add(ext([[0.02, 0.062], [0.14, 0.062], [0.13, 0.09], [0.03, 0.09]], 0.02, M(C.dark), 0.004));                                      // optik
     g.add(cyl(0.011, 0.011, 0.07, M(C.steel), 0.25, 0, 8));
+    if (REAL) { for (let i = 0; i < 12; i++) g.add(ext(rect(-0.188 + i * 0.024, -0.184 + i * 0.024, 0.04, 0.056), 0.0412, M(0x54584a, 'matte'), 0.0005)); g.add(cyl(0.007, 0.007, 0.003, lens(), 0.141, 0.076, 10)); g.add(xcyl(0.012, 0.052, M(C.dark), 0.03, -0.04)); for (const u of [-0.22, 0.17]) g.add(xcyl(0.004, 0.0515, M(C.grey), u, -0.005)); g.add(ext(rect(-0.263, -0.257, -0.11, 0.03), 0.05, CK(), 0.0015)); }
     g.userData.noGrip = true; return 0.285;
   };
   B.mac10 = (g) => {
@@ -3041,6 +3884,7 @@ const GunModels = (function () {
     g.add(ext([[-0.02, -0.03], [0.03, -0.03], [0.02, -0.22], [-0.03, -0.22]], 0.03, M(C.dark), 0.004));                                  // kabza içi uzun şarjör
     g.add(cyl(0.011, 0.011, 0.05, st, 0.155, 0.005, 8)); g.add(bx(0.012, 0.01, 0.2, st, -0.19, 0.03)); g.add(bx(0.012, 0.08, 0.012, st, -0.29, -0.005)); // tel dipçik
     g.add(vcyl(0.008, 0.016, st, 0.04, 0.048)); triggerGuard(g, st, 0.03, 0.085, -0.066);
+    rcv(g, 0.05, { port: [0.02, 0.075, 0.024], pins: [[-0.07, -0.012], [0.11, -0.012]], sel: [0.075, -0.018] }); ribs(g, [[[0.01, -0.09], [-0.002, -0.205]], [[-0.004, -0.09], [-0.016, -0.205]]], 0.03, st);
     g.userData.bore = 0.005; return 0.18;
   };
   function compactSmg(g, o) {
@@ -3052,6 +3896,7 @@ const GunModels = (function () {
     g.add(cyl(0.01, 0.01, 0.05, st, 0.225, 0, 8)); rail(g, -0.05, 0.16, 0.042);
     if (o.magU > 0.03) grip(g, p, 0.0, 0.03, 0.095);
     triggerGuard(g, p, 0.015, 0.06, -0.066);
+    rcv(g, 0.044, { port: [0.03, 0.085, 0.014], pins: [[-0.07, -0.014], [0.12, -0.014], [0.185, -0.014]] }); ribs(g, [[[o.magU + 0.014, -0.05], [o.magU + 0.018, -0.18]], [[o.magU + 0.03, -0.05], [o.magU + 0.034, -0.18]]], 0.026, st);
     let tip = 0.25; if (o.supp) tip = suppressor(g, 0.24, 0.13, 0.018);
     return tip;
   }
@@ -3070,6 +3915,7 @@ const GunModels = (function () {
     if (o.rail) rail(g, -0.06, 0.14, 0.036);
     g.add(bx(0.006, 0.014, 0.006, st, 0.66, 0.03));
     grip(g, p, 0.0, 0.035, 0.1); triggerGuard(g, st, 0.012, 0.07, -0.068);
+    rcv(g, 0.046, { port: [0.02, 0.1, 0.0], pins: [[-0.05, -0.018], [0.13, -0.018]], sel: null }); if (REAL) { g.add(ext([[-0.374, -0.088], [-0.364, -0.088], [-0.364, 0.004], [-0.374, 0.004]], 0.042, CK(), 0.002)); g.add(bx(0.026, 0.05, 0.012, st, 0.55, -0.003)); g.add(cyl(0.014, 0.014, 0.02, st, 0.565, -0.016, 12)); g.add(cyl(0.0085, 0.0085, 0.002, CK(), 0.6805, 0.012, 12)); if (o.pump) for (const x of [-0.008, 0.008]) g.add(bx(0.003, 0.006, 0.14, M(C.grey), 0.22, -0.016, x)); }
     g.userData.bore = 0.012; return 0.68;
   }
   B.nova = g => shotgun(g, { pump: true, col: 0x232427 });
@@ -3087,6 +3933,7 @@ const GunModels = (function () {
     g.add(ext([[-0.02, 0.062], [0.12, 0.062], [0.1, 0.1], [0.0, 0.1]], 0.012, st, 0.003));                                              // taşıma kulpu
     for (const s of [-1, 1]) { const leg = bx(0.007, 0.007, 0.24, st, 0.56, -0.04, s * 0.02); leg.rotation.x = 0.12; g.add(leg); }      // katlı çatal ayak
     grip(g, p, -0.03, 0.03, 0.1); triggerGuard(g, st, -0.015, 0.035, -0.07);
+    if (REAL) { rcv(g, 0.055, { port: [0.04, 0.13, -0.01], pins: [[-0.1, -0.02], [0.2, -0.02], [-0.02, -0.025]] }); vents(g, [0.28, 0.32, 0.36, 0.4, 0.44], -0.006, 0.014, 0.016, 0.0515); for (let i = 0; i < 6; i++) g.add(ext(rect(0.05 + i * 0.022, 0.056 + i * 0.022, -0.16, -0.055), 0.0765, M(0x2e3328, 'matte'), 0.0006)); for (let i = 0; i < 7; i++) { const x = -0.04 - i * 0.0016, k = cyl(0.0052, 0.0052, 0.05, M(0xc79a3e), 0.06 + i * 0.013, 0.03 - i * 0.007, 8, x); k.rotation.set(0, 0, Math.PI / 2 - 0.35); g.add(k); } g.add(bx(0.006, 0.05, 0.006, st, 0.7, 0.028)); }
     return flashHider(g, 0.78, 0.013);
   }
   B.m249 = g => lmg(g, { col: 0x202124 });
@@ -3102,6 +3949,18 @@ const GunModels = (function () {
     g.add(bx(0.006, 0.008, 0.008, M(C.dark), L - 0.06, h + 0.004)); g.add(bx(0.012, 0.008, 0.008, M(C.dark), -0.035, h + 0.004));          // nişangâhlar
     g.add(cyl(0.0065, 0.0065, 0.02, M(C.grey), L - 0.045, h * 0.55, 8));
     if (o.hammer) g.add(bx(0.006, 0.016, 0.01, M(C.dark), -0.052, h * 0.75));
+    if (REAL) {
+      const W0 = o.w || 0.028, st = M(C.grey), br = M(0xa8abb0);
+      for (let i = 0; i < 4; i++) g.add(bx(W0 + 0.0015, h * 0.55, 0.0025, M(C.dark), L - 0.075 + i * 0.006, h * 0.5));                         // ön tırtıklar
+      g.add(ext(rect(0.028, 0.07, h * 0.5, h + 0.0006), W0 * 0.72, CK(), 0.0008)); g.add(ext(rect(0.031, 0.067, h * 0.52, h + 0.0012), W0 * 0.56, br, 0.0014)); g.add(bx(0.0016, h * 0.42, 0.042, CK(), 0.049, h * 0.74, W0 / 2));      // kovan penceresi, fişek yatağı
+      g.add(cyl(0.0042, 0.0042, 0.002, CK(), L - 0.0345, h * 0.55, 10)); g.add(cyl(0.0035, 0.0035, 0.003, st, L - 0.044, -0.008, 8));
+      { const l = ext([[-0.005, 0.0], [0.036, 0.0], [0.036, -0.0055], [0.012, -0.0045], [-0.005, -0.004]], 0.0026, st, 0.0006); l.position.set(-W0 / 2, -0.003, 0); g.add(l); } g.add(xcyl(0.0034, W0 + 0.001, st, 0.055, -0.013)); g.add(xcyl(0.0022, W0, st, -0.03, -0.028));
+      for (let i = 0; i < 3; i++) g.add(ext(rect(L - 0.09 + i * 0.009, L - 0.086 + i * 0.009, -0.0245, -0.0205), W0 - 0.004, CK(), 0.0005));                          // aksesuar rayı
+      for (let i = 0; i < 9; i++) { const v = -0.035 - i * 0.0085, u = -0.0355 - (-0.02 - v) * 0.36; g.add(ext(rect(u - 0.014, u + 0.013, v, v + 0.0032), W0 - 0.0006, fr, 0.0006)); }                                                              // kabza dokusu
+      g.add(ext([[-0.1, -0.1175], [-0.05, -0.1255], [-0.049, -0.1315], [-0.1, -0.1235]], W0 + 0.001, CK(), 0.0014)); { const m2 = xcyl(0.0042, W0 + 0.003, st, -0.017, -0.032); g.add(m2); }
+      const wd = M(0xe8e8e0, 'matte'); g.add(cyl(0.0014, 0.0014, 0.001, wd, L - 0.0645, h + 0.0055, 6)); for (const x of [-0.0042, 0.0042]) g.add(cyl(0.0014, 0.0014, 0.001, wd, -0.0395, h + 0.0045, 6, x));
+      if (o.supp) { for (let i = 0; i < 3; i++) g.add(cyl(0.0164, 0.0164, 0.0025, M(C.steel), L - 0.025 + i * 0.008, h * 0.55, 14)); g.add(cyl(0.007, 0.007, 0.002, CK(), L + 0.1152, h * 0.55, 10)); }
+    }
     g.userData.bore = h * 0.55;
     let tip = L - 0.035;
     if (o.supp) { g.add(cyl(0.016, 0.016, 0.15, M(C.dark), tip + 0.075, h * 0.55, 12)); tip += 0.15; }
@@ -3126,7 +3985,7 @@ const GunModels = (function () {
     g.add(cyl(0.017, 0.017, 0.15, st, 0.195, 0.008, 10)); for (let i = 0; i < 4; i++) g.add(cyl(0.0175, 0.0175, 0.012, M(C.dark), 0.15 + i * 0.03, 0.008, 10)); // delikli namlu gömleği
     g.add(ext([[0.05, -0.02], [0.09, -0.02], [0.095, -0.2], [0.055, -0.2]], 0.022, M(C.dark), 0.003));                                     // öne yerleşik şarjör
     g.add(ext([[-0.05, -0.02], [-0.01, -0.02], [-0.04, -0.12], [-0.08, -0.115]], 0.03, p, 0.005));
-    triggerGuard(g, st, -0.005, 0.045, -0.05);
+    triggerGuard(g, st, -0.005, 0.045, -0.05); rcv(g, 0.036, { port: [0.02, 0.07, 0.014], pins: [[-0.04, -0.008], [0.1, -0.01]], sel: null }); ribs(g, [[[0.065, -0.04], [0.068, -0.19]], [[0.078, -0.04], [0.081, -0.19]]], 0.022, M(C.dark));
     g.userData.bore = 0.008; return 0.275;
   };
   // ---- BIÇAK / BOMBALAR ----
@@ -3136,6 +3995,7 @@ const GunModels = (function () {
     g.add(bx(0.012, 0.052, 0.01, M(C.steel), 0.004, 0.0));                                                                                 // balçak
     g.add(ext([[0.008, -0.017], [0.13, -0.017], [0.175, 0.006], [0.14, 0.017], [0.1, 0.02], [0.008, 0.017]], 0.005, M(0xc3c7cc), 0.002));  // kıvrık uçlu namlu
     g.add(ext([[0.02, 0.008], [0.11, 0.008], [0.11, 0.012], [0.02, 0.012]], 0.006, M(0x8a8d92), 0.0005));                                  // kan oluğu
+    if (REAL) { for (let i = 0; i < 8; i++) g.add(ext([[0.02 + i * 0.009, 0.0165], [0.027 + i * 0.009, 0.0165], [0.0205 + i * 0.009, 0.0215]], 0.0045, M(0x9a9da2), 0.0005)); for (const u of [-0.085, -0.02]) g.add(xcyl(0.0035, 0.0255, M(C.silver), u, 0.002)); g.add(ext([[-0.118, -0.017], [-0.11, -0.018], [-0.11, 0.016], [-0.118, 0.014]], 0.022, M(C.steel), 0.002)); }
     g.userData.bore = 0; return 0.18;
   };
   function lathe(pts, m, seg) { return new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg || 12), m); }
@@ -3165,6 +4025,110 @@ const GunModels = (function () {
     for (const [c, x] of [[0xc0392b, -0.05], [0x2e6fd0, -0.062], [0xd8c020, -0.074]]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0025, 4, 10, Math.PI), M(c, 'matte')); w.position.set(x, 0.03, 0.0); w.rotation.y = Math.PI / 2; g.add(w); }
   };
 
+  // =============== GERÇEKÇİ STİL: yeniden çizilen ana silahlar ===============
+  // merkez çizgisi kıvrılan şarjör: (u,v) üst orta, açı = ilk eğim, bend = toplam kıvrılma
+  function curvedMag(g, u, v, len, w0, w1, a0, bend, th, m, rib) {
+    const n = 9, F = [], K = [], C2 = []; let x = u, y = v;
+    for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + bend * t, w = (w0 + (w1 - w0) * t) / 2, dx = Math.sin(a), dy = -Math.cos(a); F.push([x - dy * w, y + dx * w, i && i < n ? 0 : 0.002]); K.push([x + dy * w, y - dx * w, i && i < n ? 0 : 0.002]); C2.push([x, y, -dy, dx, w]); x += dx * len / n; y += dy * len / n; }
+    g.add(ext(F.concat(K.reverse()), th, m, 0.0035, null, 0)); for (const o of rib || [0.45, -0.35]) ribs(g, C2.slice(1).map((c, i) => [[C2[i][0] + C2[i][2] * o * C2[i][4], C2[i][1] + C2[i][3] * o * C2[i][4]], [c[0] + c[2] * o * c[4], c[1] + c[3] * o * c[4]]]), th, m);
+    const e = C2[n], a = a0 + bend, q = (s2, d) => [e[0] + e[2] * e[4] * s2 + Math.sin(a) * d, e[1] + e[3] * e[4] * s2 - Math.cos(a) * d]; g.add(ext([q(-1.12, -0.001), q(1.12, -0.001), q(1.12, 0.007), q(-1.12, 0.007)], th + 0.004, m, 0.0018, null, 0.002));
+  }
+  // üçgen kesitli bıçak: sırt düz, ağız bilenmiş
+  function blade(g, U, top, grind, edge, t, m, mE) {
+    const mk = (A, Bq, ta, tb, mat, w) => { const p = [], n = [], c = [], v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(); for (const sd of [1, -1]) for (let i = 0; i < U.length - 1; i++) { const P = [[sd * ta(i), A[i], -U[i]], [sd * ta(i + 1), A[i + 1], -U[i + 1]], [sd * tb(i + 1), Bq[i + 1], -U[i + 1]], [sd * tb(i), Bq[i], -U[i]]], I = sd > 0 ? [0, 3, 2, 0, 2, 1] : [0, 1, 2, 0, 2, 3]; a.fromArray(P[I[1]]).sub(v.fromArray(P[I[0]])); b.fromArray(P[I[2]]).sub(v); a.cross(b); if (a.lengthSq() < 1e-16) { a.fromArray(P[I[4]]).sub(v); b.fromArray(P[I[5]]).sub(v); a.cross(b); } a.normalize(); for (const k of I) { p.push(...P[k]); n.push(a.x, a.y, a.z); c.push(w, 1, 0); } } const G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G2.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); G2.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.add(new THREE.Mesh(G2, mat)); };
+    const T = i => t / 2 * Math.min(1, (U.length - 1 - i) / 3 + 0.05); mk(top, grind, T, T, m, 0); mk(grind, edge, T, () => 0.0001, mE, 0.5); mk(top.map((y, i) => y + (T(i) > 0.0008 ? 0.0006 : 0)), top, () => 0.0001, T, m, 1);
+  }
+  if (REAL) {
+    B.ak47 = (g, o) => {
+      const st = M(C.steel), w = wood(o && o.wood || 0xffffff), gr = M(C.grey);
+      g.add(ext([[-0.115, -0.031], [0.172, -0.031], [0.172, 0.014], [-0.115, 0.014]], 0.04, st, 0.002, null, 0.004));                                                   // gövde
+      g.add(ext([[-0.112, 0.012], [0.128, 0.012], [0.122, 0.034], [0.1, 0.041], [-0.09, 0.041], [-0.108, 0.032]], 0.037, st, 0.0085, null, 0.012));                          // toz kapağı
+      for (const u of [-0.07, -0.045, -0.02, 0.005]) g.add(ext(rect(u, u + 0.009, 0.0355, 0.0425), 0.03, st, 0.0014, null, 0));
+      g.add(ext(rect(0.128, 0.182, -0.032, 0.034), 0.043, st, 0.003, null, 0.004));                                                                                           // namlu yatağı
+      g.add(ext([[-0.112, 0.015], [-0.112, -0.03], [-0.16, -0.036], [-0.235, -0.055], [-0.355, -0.098, 0.012], [-0.372, -0.092, 0.01], [-0.372, 0.004, 0.01], [-0.345, 0.012], [-0.2, 0.014]], 0.038, w, 0.0115, null, 0.03));     // dipçik
+      g.add(ext(rect(-0.3775, -0.371, -0.092, 0.004), 0.037, st, 0.002, null, 0.004)); g.add(xcyl(0.0045, 0.0385, gr, -0.3, -0.05));
+      g.add(ext([[0.184, -0.031], [0.21, -0.037], [0.3, -0.037], [0.366, -0.03], [0.366, -0.001], [0.184, -0.001]], 0.043, w, 0.0125, null, 0.018));                          // alt kundak
+      g.add(ext([[0.196, 0.008], [0.352, 0.008], [0.352, 0.038], [0.196, 0.041]], 0.033, w, 0.0125, null, 0.008)); vents(g, [0.225, 0.262, 0.299], 0.024, 0.0075, 0.021, 0.0338);
+      for (const v of [-0.026, -0.017]) g.add(ext(rect(0.205, 0.345, v, v + 0.003), 0.0438, w, 0.0008));
+      g.add(ext(rect(0.364, 0.379, -0.032, 0.039), 0.036, st, 0.004, null, 0.01)); g.add(cyl(0.0088, 0.0088, 0.16, st, 0.455, 0.0255, 10)); g.add(cyl(0.0095, 0.0085, 0.36, st, 0.52, 0, 12));
+      g.add(ext([[0.532, -0.012], [0.556, -0.012], [0.562, 0.012], [0.545, 0.036], [0.522, 0.036], [0.524, 0.012]], 0.018, st, 0.004)); g.add(ext([[0.628, -0.012], [0.652, -0.012], [0.65, 0.02], [0.646, 0.05], [0.634, 0.05], [0.63, 0.02]], 0.014, st, 0.003));   // gaz bloğu, arpacık
+      for (const x of [-0.0078, 0.0078]) { const k = ext([[0.633, 0.046], [0.648, 0.046], [0.647, 0.07], [0.635, 0.07]], 0.003, st, 0.0008); k.position.x = x; g.add(k); } g.add(vcyl(0.0016, 0.022, st, 0.64, 0.056, 0, 6));
+      g.add(cyl(0.0028, 0.0028, 0.29, gr, 0.5, -0.017, 6)); g.add(ext([[0.13, 0.034], [0.18, 0.034], [0.18, 0.042], [0.168, 0.056], [0.13, 0.05]], 0.024, st, 0.002)); g.add(bx(0.017, 0.012, 0.004, st, 0.134, 0.056));               // gez
+      curvedMag(g, 0.108, -0.026, 0.205, 0.06, 0.056, 0.14, 0.62, 0.028, st, [0.55, 0.0, -0.5]); g.add(ext([[0.062, -0.031], [0.078, -0.031], [0.07, -0.056], [0.064, -0.056]], 0.012, st, 0.001));
+      grip(g, w, -0.008, 0.04, 0.095); triggerGuard(g, st, 0.012, 0.066, -0.066);
+      g.add(bx(0.0014, 0.017, 0.088, CK(), 0.076, 0.02, 0.0225)); g.add(bx(0.004, 0.0125, 0.052, M(0xb4b7bb), 0.06, 0.0195, 0.0215)); g.add(xcyl(0.0042, 0.03, M(0xa0a3a8), 0.094, 0.02, 0.035)); { const k = ext([[0.088, 0.0165], [0.1, 0.0165], [0.105, 0.03], [0.096, 0.031]], 0.006, M(0xa0a3a8), 0.0015); k.position.x = 0.049; g.add(k); }     // sürgü ve kurma kolu
+      { const l = ext([[-0.06, 0.005], [0.07, 0.0], [0.09, 0.007], [0.09, 0.0015], [0.068, -0.007], [-0.05, -0.005]], 0.0028, st, 0.0007); l.position.x = 0.0218; g.add(l); g.add(xcyl(0.006, 0.004, st, -0.052, 0.0, 0.0218)); }
+      for (const [u, v] of [[-0.098, 0.003], [-0.098, -0.02], [0.162, -0.02], [0.162, 0.003], [0.055, -0.023], [-0.02, -0.006], [0.014, -0.008]]) g.add(xcyl(0.0032, 0.0425, gr, u, v)); g.add(bx(0.0015, 0.012, 0.07, gr, 0.15, -0.012, 0.02));
+      return flashHider(g, 0.7, 0.0105);
+    };
+    ar15 = (g, o) => {
+      const st = M(C.steel), p = M(C.poly, 'matte'), hgL = o.hg || 0.24, bl = o.barrel || 0.2, b0 = 0.15 + hgL;
+      g.add(ext([[-0.106, -0.002], [0.15, -0.002], [0.15, 0.032], [0.12, 0.036], [-0.09, 0.036], [-0.106, 0.026]], 0.04, st, 0.0045, null, 0.008));                              // üst gövde
+      g.add(ext([[-0.106, -0.003], [0.14, -0.003], [0.14, -0.022], [0.116, -0.028], [0.108, -0.056], [0.034, -0.05], [0.036, -0.03], [-0.04, -0.03], [-0.085, -0.026], [-0.11, -0.012]], 0.037, st, 0.004, null, 0.007));    // alt gövde + şarjör yuvası
+      g.add(cyl(0.0135, 0.0135, 0.19, st, -0.2, 0.012, 14)); for (let i = 0; i < 5; i++) g.add(cyl(0.0141, 0.0141, 0.003, CK(), -0.118 - i * 0.014, 0.012, 14)); g.add(cyl(0.017, 0.017, 0.008, st, -0.108, 0.012, 14));
+      g.add(ext([[-0.176, 0.034], [-0.325, 0.034], [-0.337, 0.028], [-0.349, -0.09, 0.008], [-0.336, -0.095, 0.008], [-0.312, -0.09], [-0.26, -0.03, 0.03], [-0.18, -0.016]], 0.036, p, 0.0095, [[[-0.262, -0.012], [-0.322, -0.012], [-0.33, -0.07], [-0.318, -0.07]]], 0.012));       // teleskopik dipçik
+      g.add(ext([[-0.353, -0.094], [-0.346, -0.094], [-0.332, 0.032], [-0.339, 0.032]], 0.037, CK(), 0.003)); g.add(ext([[-0.21, -0.018], [-0.25, -0.026], [-0.25, -0.032], [-0.21, -0.025]], 0.012, st, 0.001));
+      const n = 11; g.add(cyl(0.0235, 0.021, hgL, p, 0.15 + hgL / 2, 0.002, 18)); for (let i = 0; i < n; i++) g.add(cyl(0.0256 - i * 0.0002, 0.0256 - i * 0.0002, 0.0085, p, 0.166 + i * (hgL - 0.034) / (n - 1), 0.002, 18));      // boğumlu el kundağı
+      for (let i = 0; i < 5; i++) for (const v of [0.026, -0.022]) g.add(bx(0.007, 0.002, 0.012, CK(), 0.176 + i * 0.041, v)); g.add(cyl(0.0275, 0.0245, 0.012, st, 0.156, 0.002, 18)); g.add(cyl(0.0245, 0.0225, 0.007, st, b0, 0.002, 18));
+      if (!o.scope) { g.add(ext([[-0.084, 0.034], [0.09, 0.034], [0.084, 0.05], [0.066, 0.08], [0.044, 0.086], [-0.05, 0.088], [-0.075, 0.078], [-0.084, 0.055]], 0.016, st, 0.0045, [[[-0.05, 0.047], [0.056, 0.047], [0.044, 0.069], [-0.038, 0.071]]], 0.012)); g.add(ext([[-0.078, 0.076], [-0.046, 0.076], [-0.046, 0.094], [-0.056, 0.097], [-0.078, 0.092]], 0.026, st, 0.003)); g.add(xcyl(0.0075, 0.032, st, -0.06, 0.084)); g.add(cyl(0.0035, 0.0035, 0.004, CK(), -0.08, 0.087, 8)); }      // taşıma kulpu + gez
+      g.add(cyl(0.0088, 0.0082, bl, st, b0 + bl / 2, 0, 12)); g.add(cyl(0.0035, 0.0035, 0.05, st, b0 + 0.02, 0.018, 8));
+      g.add(ext([[b0 + 0.004, -0.011], [b0 + 0.058, -0.011], [b0 + 0.056, 0.011], [b0 + 0.036, 0.076], [b0 + 0.024, 0.076], [b0 + 0.006, 0.011]], 0.012, st, 0.003, [[[b0 + 0.018, 0.016], [b0 + 0.043, 0.016], [b0 + 0.031, 0.054]]], 0.006)); for (const x of [-0.006, 0.006]) { const k = ext([[b0 + 0.022, 0.072], [b0 + 0.038, 0.072], [b0 + 0.036, 0.086], [b0 + 0.024, 0.086]], 0.0028, st, 0.0007); k.position.x = x; g.add(k); } g.add(vcyl(0.0013, 0.014, st, b0 + 0.03, 0.079, 0, 6));
+      curvedMag(g, 0.074, -0.046, 0.142, 0.058, 0.056, 0.06, 0.2, 0.0235, M(C.grey), [0.5, 0.05, -0.45]);
+      grip(g, p, -0.004, 0.036, 0.092); triggerGuard(g, st, 0.01, 0.045, -0.06);
+      g.add(bx(0.0014, 0.017, 0.07, CK(), 0.052, 0.0155, 0.0202)); g.add(bx(0.0028, 0.011, 0.044, M(0xb4b7bb), 0.046, 0.0155, 0.02)); { const d = ext(rect(0.018, 0.09, -0.004, 0.0055), 0.0026, st, 0.0008); d.position.x = 0.0222; g.add(d); const f = ext([[0.014, 0.002], [0.018, 0.002], [0.012, 0.028], [-0.002, 0.028], [0.0, 0.016]], 0.006, st, 0.0016); f.position.x = 0.0215; g.add(f); }
+      { const fa = cyl(0.0062, 0.0062, 0.02, st, -0.03, 0.02, 10, 0.024); fa.rotation.z = -0.5; g.add(fa); const cap = cyl(0.0078, 0.0078, 0.004, st, -0.041, 0.02, 10, 0.0268); g.add(cap); } g.add(xcyl(0.0055, 0.005, st, 0.108, -0.014, 0.0205)); { const b = ext([[0.02, -0.02], [0.028, -0.02], [0.03, 0.004], [0.018, 0.004]], 0.004, st, 0.001); b.position.x = -0.0205; g.add(b); }
+      g.add(ext([[-0.126, 0.024], [-0.1, 0.022], [-0.1, 0.032], [-0.126, 0.032]], 0.052, st, 0.002)); for (const [u, v] of [[-0.088, -0.014], [0.13, -0.013], [-0.02, -0.018], [0.006, -0.018]]) g.add(xcyl(0.0036, 0.0385, M(C.grey), u, v)); for (const x of [-0.02, 0.02]) { g.add(xcyl(0.0058, 0.003, st, -0.05, -0.013, x)); const l = ext(rect(-0.003, 0.02, -0.0022, 0.0022), 0.003, st, 0.0007); l.position.set(x * 1.06, -0.013, 0.05); g.add(l); }
+      const tip = b0 + bl; return o.supp ? suppressor(g, tip - 0.02, 0.2, 0.0185) : flashHider(g, tip, 0.0108);
+    };
+    B.awp = (g) => {
+      const gr = M(0x4d5a37, 'matte'), st = M(C.steel);
+      g.add(ext([[-0.415, -0.105, 0.012], [-0.4, 0.004, 0.012], [-0.33, 0.016], [-0.17, 0.018], [-0.13, 0.006], [0.33, 0.004], [0.358, -0.012], [0.35, -0.034], [0.18, -0.045], [0.115, -0.05], [0.03, -0.05], [-0.002, -0.058], [-0.03, -0.14, 0.012], [-0.074, -0.14, 0.012], [-0.09, -0.115], [-0.16, -0.075, 0.03], [-0.34, -0.108]], 0.044, gr, 0.011, [[[-0.085, -0.012], [-0.15, -0.014], [-0.168, -0.045], [-0.118, -0.068], [-0.075, -0.045]]], 0.02));             // başparmak delikli kundak
+      g.add(ext([[-0.425, -0.106], [-0.413, -0.106], [-0.397, 0.005], [-0.409, 0.005]], 0.045, CK(), 0.004)); g.add(ext([[-0.37, 0.014], [-0.19, 0.016], [-0.2, 0.034], [-0.36, 0.036]], 0.032, M(C.poly, 'matte'), 0.008)); for (const u of [-0.32, -0.24]) g.add(xcyl(0.006, 0.05, st, u, 0.002));
+      g.add(ext(rect(-0.13, 0.155, 0.002, 0.038), 0.03, st, 0.0095, null, 0.006)); rail(g, -0.1, 0.135, 0.044); g.add(bx(0.0014, 0.017, 0.095, CK(), 0.062, 0.026, 0.0152)); g.add(cyl(0.0085, 0.0085, 0.075, M(0xa8abb0), 0.055, 0.024, 10, 0.0062));
+      g.add(cyl(0.0155, 0.0115, 0.5, st, 0.4, 0.018, 16)); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; g.add(bx(0.0034, 0.0034, 0.26, CK(), 0.46, 0.018 + Math.sin(a) * 0.0118, Math.cos(a) * 0.0118)); } g.add(cyl(0.0115, 0.0112, 0.22, st, 0.74, 0.018, 14));
+      g.add(ext([[0.838, 0.002], [0.9, 0.002], [0.9, 0.034], [0.838, 0.034]], 0.032, st, 0.006, null, 0.008)); vents(g, [0.852, 0.868, 0.884], 0.018, 0.018, 0.0065, 0.0328); g.add(cyl(0.0078, 0.0078, 0.002, CK(), 0.9005, 0.018, 12));
+      g.add(ext([[0.04, -0.046], [0.106, -0.046], [0.103, -0.092], [0.043, -0.092]], 0.027, st, 0.003)); ribs(g, [[[0.058, -0.055], [0.058, -0.088]], [[0.073, -0.055], [0.073, -0.088]], [[0.088, -0.055], [0.088, -0.088]]], 0.027, st);
+      g.add(xcyl(0.0055, 0.05, M(0x9a9da2), -0.07, 0.02, 0.036)); { const k = new THREE.Mesh(new THREE.SphereGeometry(0.0115, 14, 10), M(C.dark)); k.position.set(0.064, 0.012, 0.074); g.add(k); } g.add(cyl(0.011, 0.011, 0.04, st, -0.148, 0.024, 12));
+      for (const [u, v] of [[-0.13, -0.004], [0.16, -0.018], [0.28, -0.016], [-0.36, -0.03], [-0.36, -0.08]]) { g.add(xcyl(0.0048, 0.0448, M(C.grey), u, v)); g.add(xcyl(0.0024, 0.0453, CK(), u, v)); } for (let i = 0; i < 7; i++) g.add(ext(rect(0.12 + i * 0.028, 0.134 + i * 0.028, -0.036, -0.03), 0.0436, CK(), 0.0006));
+      for (let i = 0; i < 8; i++) g.add(ext(rect(-0.062 - i * 0.003, -0.022 - i * 0.003, -0.079 - i * 0.0065, -0.0765 - i * 0.0065), 0.0445, gr, 0.0007)); triggerGuard(g, st, -0.002, 0.034, -0.078);
+      for (const x of [-0.013, 0.013]) { const L = cyl(0.0055, 0.005, 0.2, st, 0.43, -0.03, 8, x); L.rotation.x = -Math.PI / 2 + 0.03; g.add(L); g.add(cyl(0.0075, 0.0075, 0.024, CK(), 0.535, -0.033, 10, x)); } g.add(ext(rect(0.318, 0.344, -0.042, -0.018), 0.03, st, 0.003));
+      scope(g, 0.03, 0.098, 0.31, 0.027); g.userData.bore = 0.018; return 0.9;
+    };
+    pistol = (g, o) => {
+      const big = o.deagle ? 1.2 : 1, sl = M(o.slide || C.steel), fr = o.metal ? M(o.frame) : M(o.frame || C.poly, 'matte'), L = o.len || 0.19, h = o.h || 0.034, W0 = o.w || 0.027, e = L - 0.045, st = M(C.grey), br = M(0xb0b3b8), dk = CK();
+      const F = p => p.map(q => q[2] === undefined ? [q[0] * big, q[1] * big] : [q[0] * big, q[1] * big, q[2]]);
+      // gövde: kabza + gerçek tetik korkuluğu boşluğu
+      g.add(ext([...F([[-0.056, -0.001], [-0.0585, -0.009, 0.003], [-0.047, -0.021], [-0.0475, -0.04], [-0.06, -0.07], [-0.0845, -0.121, 0.003], [-0.043, -0.128, 0.003], [-0.03, -0.098], [-0.0275, -0.084], [-0.0175, -0.066], [-0.0115, -0.05], [-0.001, -0.0535], [0.05, -0.053], [0.0615, -0.0455], [0.0605, -0.021]]), [e - 0.012, -0.0185], [e - 0.006, -0.001]], W0 - 0.0035, fr, 0.0045, [F([[-0.0025, -0.0225], [0.052, -0.0235], [0.0535, -0.0425], [0.046, -0.0475], [0.004, -0.0475], [-0.006, -0.04]])], 0.009));
+      const gp = (k, d) => F([[-0.0455 - k, -0.043], [-0.0155 + k, -0.047], [-0.0315 + k, -0.09], [-0.0445 + k, -0.121], [-0.0785 - k, -0.115], [-0.0585 - k, -0.075]]); g.add(ext(gp(0), W0 + 0.0006, o.panel ? M(o.panel, 'matte') : fr, 0.003, null, 0.006)); for (let i = 0; i < 13; i++) { const v = -0.05 - i * 0.0052, u = -0.031 - (-0.045 - v) * 0.42 * 1; g.add(ext(F([[u - 0.0115, v], [u + 0.0125, v], [u + 0.0125, v + 0.0024], [u - 0.0115, v + 0.0024]]), W0 + 0.0014, o.panel ? M(o.panel, 'matte') : fr, 0.0005)); }
+      g.add(ext(F([[-0.0885, -0.121], [-0.041, -0.1285], [-0.0395, -0.1345], [-0.089, -0.1265]]), W0 + 0.0008, dk, 0.002, null, 0.003));
+      { const t = F([[0.006, -0.02], [0.0145, -0.02], [0.0135, -0.03], [0.018, -0.0415], [0.0145, -0.0435], [0.0085, -0.036]]); g.add(ext(t, 0.0065, o.metal ? st : dk, 0.0012, null, 0.004)); }
+      // sürgü
+      if (o.deagle) {
+        g.add(ext([[-0.066, 0.001], [0.052, 0.001], [0.052, h - 0.004], [0.03, h + 0.003], [-0.05, h + 0.003], [-0.066, h - 0.008]], W0 - 0.002, sl, 0.0055, null, 0.006)); g.add(ext([[0.0535, 0.001], [e, 0.001], [e + 0.001, h - 0.012], [e - 0.01, h + 0.001], [0.0535, h + 0.003]], W0 - 0.003, sl, 0.0085, null, 0.006)); g.add(ext([[0.056, h + 0.001], [e - 0.004, h - 0.001], [e - 0.006, h + 0.008], [0.056, h + 0.009]], 0.012, sl, 0.0015)); for (let i = 0; i < 11; i++) g.add(bx(0.0125, 0.0016, 0.003, dk, 0.068 + i * 0.011, h + 0.0088));
+        g.add(bx(0.0016, h * 0.42, 0.05, dk, 0.018, h * 0.68, W0 / 2 - 0.0008)); g.add(cyl(0.0085, 0.0085, 0.048, br, 0.018, h * 0.68, 12, W0 / 2 - 0.0078));
+      } else {
+        g.add(ext([[-0.0555, 0.0], [e - 0.002, 0.0], [e, 0.006], [e, h - 0.006], [e - 0.007, h], [-0.052, h], [-0.0565, h - 0.007]], W0 - 0.001, sl, 0.0042, null, 0.004)); g.add(ext(rect(0.018, 0.058, h - 0.012, h + 0.0004), W0 * 0.7, dk, 0.0004, null, 0)); g.add(bx(0.0016, h * 0.36, 0.04, dk, 0.038, h * 0.76, W0 / 2 - 0.0003)); g.add(ext(rect(0.0195, 0.0565, h * 0.62, h * 0.985), W0 + 0.0012, br, 0.0032, null, 0.004));
+      }
+      for (let i = 0; i < 7; i++) g.add(ext([[-0.049 + i * 0.0046, h * 0.14], [-0.0474 + i * 0.0046, h * 0.14], [-0.0454 + i * 0.0046, h * 0.82], [-0.047 + i * 0.0046, h * 0.82]], W0 + 0.0006, dk, 0.0003, null, 0)); if (!o.deagle) for (let i = 0; i < 5; i++) g.add(ext([[e - 0.034 + i * 0.0046, h * 0.2], [e - 0.0324 + i * 0.0046, h * 0.2], [e - 0.0304 + i * 0.0046, h * 0.78], [e - 0.032 + i * 0.0046, h * 0.78]], W0 + 0.0006, dk, 0.0003, null, 0));
+      const by = h * 0.55; g.add(cyl(0.0072 * big, 0.0072 * big, 0.004, br, e + 0.0012, by, 16)); g.add(cyl(0.0048 * big, 0.0048 * big, 0.002, dk, e + 0.0026, by, 14)); if (!o.deagle) g.add(cyl(0.0035, 0.0035, 0.003, st, e - 0.004, -0.008, 10));
+      const top = h + (o.deagle ? 0.009 : 0); g.add(ext([[e - 0.016, top - 0.001], [e - 0.007, top - 0.001], [e - 0.0085, top + 0.006], [e - 0.013, top + 0.006]], 0.0042, dk, 0.0008)); for (const x of [-0.0058, 0.0058]) { const r = ext([[-0.0525, h - 0.001], [-0.039, h - 0.001], [-0.041, top + 0.0062], [-0.0525, top + 0.0062]], 0.0066, dk, 0.0008, null, 0.002); r.position.x = x; g.add(r); }
+      const wd = M(0xf0f0e8, 'matte'); g.add(cyl(0.0014, 0.0014, 0.001, wd, e - 0.0142, top + 0.0035, 8)); for (const x of [-0.0058, 0.0058]) g.add(cyl(0.0013, 0.0013, 0.001, wd, -0.053, top + 0.0035, 8, x));
+      { const l = ext(F([[-0.004, -0.0015], [0.034, -0.0015], [0.034, -0.0065], [0.012, -0.0055], [-0.004, -0.0045]]), 0.0026, st, 0.0007); l.position.x = -W0 / 2; g.add(l); } for (const [u, v] of [[0.034, -0.011], [-0.036, -0.03], [-0.01, -0.0125]]) g.add(xcyl(0.0026, W0 - 0.0028, st, u * big, v * big)); g.add(xcyl(0.0042, W0 + 0.003, st, -0.0185 * big, -0.047 * big));
+      if (!o.metal) for (let i = 0; i < 3; i++) g.add(ext(rect(e - 0.042 + i * 0.009, e - 0.038 + i * 0.009, -0.0195, -0.0155), W0 - 0.004, dk, 0.0005));
+      if (o.hammer) g.add(ext(F([[-0.056, 0.004], [-0.064, 0.012], [-0.069, 0.022], [-0.063, 0.0245], [-0.056, 0.016]]), 0.0075, st, 0.0015, null, 0.004));
+      g.userData.bore = by; let tip = L - 0.035; if (o.supp) { const c = CK(); g.add(cyl(0.0085, 0.0085, 0.012, st, e + 0.006, by, 12)); const sp = cyl(0.0158, 0.0158, 0.15, M(C.dark), tip + 0.075, by, 18); g.add(sp); for (let i = 0; i < 4; i++) g.add(cyl(0.0162, 0.0162, 0.0022, c, tip + 0.008 + i * 0.006, by, 18)); g.add(cyl(0.0162, 0.0162, 0.004, M(C.steel), tip + 0.144, by, 18)); g.add(cyl(0.006, 0.006, 0.002, c, tip + 0.1502, by, 12)); tip += 0.15; } return tip;
+    };
+    B.deagle = g => pistol(g, { len: 0.27, slide: 0xa4a7ab, frame: 0x94979c, h: 0.045, w: 0.034, hammer: true, metal: true, deagle: true, panel: 0x161617 });
+    B.elite = g => pistol(g, { len: 0.21, slide: 0x9b9ea3, frame: 0x8a8d92, hammer: true, metal: true, panel: 0x1a1918 });
+    B.knife = (g) => {
+      const hd = M(0x1c1d1f, 'matte'), n = 16, U = [], t = [], gd = [], ed = []; for (let i = 0; i <= n; i++) { const k = i / n, u = 0.008 + 0.182 * k; U.push(u); t.push(k < 0.55 ? 0.0155 : 0.0155 - 0.011 * Math.pow((k - 0.55) / 0.45, 1.3)); ed.push(k < 0.6 ? -0.0165 + 0.001 * k : -0.0159 + 0.0204 * Math.pow((k - 0.6) / 0.4, 2)); gd.push(Math.min(t[i], ed[i] + 0.0125 * (1 - 0.75 * Math.max(0, (k - 0.6) / 0.4)))); }
+      blade(g, U, t, gd, ed, 0.0046, M(0x7d8187), M(0xd2d5d9)); for (let i = 0; i < 9; i++) g.add(ext([[0.02 + i * 0.0085, 0.015], [0.0268 + i * 0.0085, 0.015], [0.0205 + i * 0.0085, 0.0205]], 0.0042, M(0x7d8187), 0.0004, null, 0));
+      g.add(ext(rect(0.03, 0.105, 0.0055, 0.0085), 0.0049, CK(), 0.0004, null, 0.001));
+      g.add(ext([[0.003, -0.0165], [-0.012, -0.0145], [-0.026, -0.018], [-0.042, -0.0145], [-0.058, -0.018], [-0.074, -0.0145], [-0.094, -0.0195], [-0.114, -0.02, 0.004], [-0.116, 0.013, 0.004], [-0.08, 0.0165], [-0.03, 0.0155], [0.003, 0.0145]], 0.015, hd, 0.0062, null, 0.012));
+      for (let i = 0; i < 12; i++) g.add(ext(rect(-0.098 + i * 0.0078, -0.0948 + i * 0.0078, -0.0125, 0.011), 0.0232, hd, 0.0006, null, 0)); for (const u of [-0.102, -0.004]) g.add(xcyl(0.0032, 0.0238, M(C.silver), u, 0.0)); g.add(ext([[0.0, -0.031], [0.0085, -0.029], [0.0085, 0.021], [0.0, 0.023]], 0.013, M(C.steel), 0.003, null, 0.004)); g.add(ext(rect(-0.1235, -0.114, -0.018, 0.012), 0.016, M(C.steel), 0.004, null, 0.004)); g.userData.bore = 0; return 0.19;
+    };
+  }
+
   function build(def) {
     const fn = B[def.id]; if (!fn) return null;
     const g = new THREE.Group();
@@ -3177,7 +4141,22 @@ const GunModels = (function () {
     if (!isNade) { const inner = new THREE.Group(); while (g.children.length) inner.add(g.children[0]); inner.position.y = def.type === 'knife' ? 0 : 0.045; g.add(inner); }
     g.userData = {};
     bakeUV(g);
-    return g;
+    return merge(g);
+  }
+  // aynı malzemeli parçaları tek ağda birleştir (silah başına 20-60 çizim -> 2-5) ve noktaları silah uzayına taşı
+  function merge(g) {
+    g.updateMatrixWorld(true); const by = new Map(), out = new THREE.Group(), v = new THREE.Vector3(), nm = new THREE.Matrix3(); let mz = null;
+    g.traverse(o => { if (o.isMesh) { const L = by.get(o.material) || []; L.push(o); by.set(o.material, L); } else if (o.name === 'muzzle') mz = o; });
+    for (const [mat, L] of by) {
+      const p = [], n = [], u = [], c = [];
+      for (const o of L) {
+        const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = q.attributes.position, N = q.attributes.normal, U = q.attributes.uv, K = q.attributes.color; nm.getNormalMatrix(o.matrixWorld);
+        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); p.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); n.push(v.x, v.y, v.z); u.push(U.getX(i), U.getY(i)); if (K) c.push(K.getX(i), K.getY(i), 0); else c.push(0, 1, 0); }
+      }
+      const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); if (REAL) b.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); b.computeBoundingSphere(); out.add(new THREE.Mesh(b, mat));
+    }
+    if (mz) { v.setFromMatrixPosition(mz.matrixWorld); const m = new THREE.Object3D(); m.name = 'muzzle'; m.position.copy(v); out.add(m); }
+    return out;
   }
   // Skin için düzlemsel (yandan) UV: u = namlu yönü, v = yükseklik; tüm parçalar tek dokuyu paylaşır
   function bakeUV(g) {
@@ -3192,7 +4171,7 @@ const GunModels = (function () {
       o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     });
   }
-  return { build };
+  return { build, patch, REAL };
 })();
 
 </script>
@@ -4485,6 +5464,7 @@ G.init = function () {
   sun.shadow.mapSize.set(ss, ss);
   const cam = sun.shadow.camera; cam.left = -75; cam.right = 75; cam.top = 70; cam.bottom = -70; cam.near = 10; cam.far = 220;
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
+  if (Tex.REAL) { const big = q >= 2 ? 4096 : (window.innerWidth > 1000 ? 2048 : 1536); sun.shadow.mapSize.set(big, big); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; sun.shadow.radius = q >= 2 ? 1.6 : 1; }
   sc.add(sun); sc.add(sun.target);
   sc.add(new THREE.AmbientLight(0xffffff, 0.08));
   MAP.build(sc, q);
@@ -4493,8 +5473,8 @@ G.init = function () {
   // birinci şahıs sahnesi
   this.vmScene = new THREE.Scene();
   this.vmCamera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.01, 10);
-  this.vmScene.add(new THREE.HemisphereLight(0xdde8ff, 0x5a4a35, 0.5));
-  const vl = new THREE.DirectionalLight(0xfff0d8, 0.65); vl.position.set(1, 2, 1.5); this.vmScene.add(vl);
+  const vh = this.vmHemi = new THREE.HemisphereLight(0xdde8ff, 0x5a4a35, 0.5); this.vmScene.add(vh);
+  const vl = this.vmSun = new THREE.DirectionalLight(0xfff0d8, 0.65); vl.position.set(1, 2, 1.5); this.vmScene.add(vl); this.vmLit = 1;
   this.vm = { root: new THREE.Group(), gun: null, arms: null, flash: null, kick: 0, bob: 0, swayX: 0, swayY: 0, team: null };
   this.vmScene.add(this.vm.root);
   const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: FX.muzzleTex, color: 0xffe0a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -4510,6 +5490,16 @@ G.init = function () {
 // Harita ortamı: sis, gökyüzü rengi, ışık tonları
 G.applyMapEnv = function () {
   const env = MAP.env(), R = Tex.RETRO;
+  if (MAP.real) {      // gerçekçi: güneş, gök ve pus haritaya özel; gökyüzünden yansıma haritası
+    const T = MAP.real.T, q = S.graphics, sc = this.scene; Audio3.setEnv(MAP.info.theme); if (this.running) Audio3.ambStart(MAP.info.theme);
+    sc.fog.color.setHex(T.fog); sc.fog.near = T.fogN; sc.fog.far = T.fogF; sc.background.setHex(T.fog);
+    this.sun.position.set(...T.sun); this.sun.color.setHex(T.sunCol).convertSRGBToLinear(); this.sun.intensity = T.sunI;
+    this.hemi.color.setHex(T.hemiSky).convertSRGBToLinear(); this.hemi.groundColor.setHex(T.hemiGr).convertSRGBToLinear();
+    this.hemiBase = T.hemiI * (q >= 2 ? 0.9 : q === 1 ? 1.35 : 1.5); this.hemi.intensity = this.hemiBase; this.renderer.toneMappingExposure = T.exp;
+    if (q >= 1) RealTex.setEnv(RealTex.makeEnv(this.renderer, MAP.info.theme + q, MAP.real.skyTex, MAP.real.sun, T.hemiGr));
+    if (this.vmSun) { this.vmSun.color.copy(this.sun.color); this.vmHemi.color.copy(this.hemi.color); this.vmHemi.groundColor.copy(this.hemi.groundColor); }
+    this.renderer.shadowMap.needsUpdate = true; return;
+  }
   Audio3.setEnv(MAP.info.theme); if (this.running) Audio3.ambStart(MAP.info.theme);
   this.scene.fog.color.setHex(R ? env.fogR : env.fog);
   this.scene.background.setHex(env.bg);
@@ -5659,10 +6649,19 @@ G.render = function (dt) {
   Cheats.drawESP(cam);
   const showVm = p.alive && !tp && !(sc && viewE.def.type === 'sniper');
   if (showVm && this.vm.gun) {
+    if (MAP.real) this.lightViewmodel(eye, dt);
     this.animateViewmodel(dt);
     r.clearDepth();
     r.render(this.vmScene, this.vmCamera);
   }
+};
+// gerçekçi stil: eldeki silah, oyuncunun durduğu yerin ışığını alır (güneş yönü bakışa göre döner; gölgede/tünelde kararır)
+G.lightViewmodel = function (eye, dt) {
+  const T = MAP.real.T, L = Math.hypot(...T.sun), d = this._vmDir || (this._vmDir = new THREE.Vector3());
+  if ((this._vmN = (this._vmN || 0) + 1) % 8 === 1) { this._vmShade = Phys.blocked(eye, { x: eye.x + T.sun[0] / L * 70, y: eye.y + T.sun[1] / L * 70, z: eye.z + T.sun[2] / L * 70 }) ? 0 : 1; const c = MAP.w2c(eye.x, eye.z); this._vmIn = MAP.cell(c[0], c[1]) === 'u' ? 0.45 : 1; }
+  this.vmLit += ((this._vmShade || 0) - this.vmLit) * Math.min(1, dt * 7); this._vmAmb = (this._vmAmb || 1) + ((this._vmIn || 1) - (this._vmAmb || 1)) * Math.min(1, dt * 5);
+  d.set(T.sun[0] / L, T.sun[1] / L, T.sun[2] / L).applyQuaternion(this._vmQ || (this._vmQ = new THREE.Quaternion()).copy(this.camera.quaternion).invert()); this._vmQ = null;
+  this.vmSun.position.copy(d).multiplyScalar(5); this.vmSun.intensity = T.sunI * 0.8 * (0.1 + 0.9 * this.vmLit); this.vmHemi.intensity = T.hemiI * 1.1 * this._vmAmb * (0.75 + 0.25 * this.vmLit);
 };
 G.animateViewmodel = function (dt) {
   const vm = this.vm, p = this.player, g = vm.gun;
@@ -6437,7 +7436,7 @@ const UI = {
     const nv = p.alive && p.nvg;
     if (this.cache.nv !== nv) { this.cache.nv = nv; $('bNvg').classList.toggle('hidden', !nv); }
     const nvOn = !!(view.alive && view.nvg && view.nvgOn);
-    if (this.cache.nvOn !== nvOn) { this.cache.nvOn = nvOn; $('nvg').classList.toggle('hidden', !nvOn); if (G.hemi) G.hemi.intensity = (Tex.RETRO ? 0.72 : 0.62) * (nvOn ? 1.9 : 1); }
+    if (this.cache.nvOn !== nvOn) { this.cache.nvOn = nvOn; $('nvg').classList.toggle('hidden', !nvOn); if (G.hemi) G.hemi.intensity = (G.hemiBase || (Tex.RETRO ? 0.72 : 0.62)) * (nvOn ? 1.9 : 1); }
     const rad = p.alive && !G.ffa;
     if (this.cache.rad !== rad) { this.cache.rad = rad; $('bRadio').classList.toggle('hidden', !rad); }
     // yuvalar
@@ -7866,6 +8865,8 @@ const Skins = {
   matFor(base, id) {
     const k = base.uuid + ':' + id; if (this.mats[k]) return this.mats[k];
     const m = base.clone();
+    const gk = base.userData.gun;      // gerçekçi silah malzemesi: skin + kenar aşınması + metal/polimer dokusu
+    if (gk !== undefined) { m.map = this.textures[id]; if (gk === 2) m.color.setRGB(0.3, 0.12, 0.035); if (base.isMeshStandardMaterial) { m.roughness = Math.min(base.roughness, 0.42); m.metalness = base.metalness * 0.35; } m.onBeforeCompile = sh => GunModels.patch(sh, Math.min(gk, 1), 'vec4 skT = mapTexelToLinear( texture2D( map, vUv ) ); diffuseColor.rgb = mix( diffuseColor.rgb, skT.rgb, skT.a );'); m.customProgramCacheKey = () => 'skinmix'; this.mats[k] = m; return m; }
     if (base.map) { m.color = new THREE.Color(0x8a5a2c).convertSRGBToLinear(); } // ahşap: düz kahverengi zemin
     m.map = this.textures[id];
     m.onBeforeCompile = sh => {

@@ -37,6 +37,7 @@ G.init = function () {
   sun.shadow.mapSize.set(ss, ss);
   const cam = sun.shadow.camera; cam.left = -75; cam.right = 75; cam.top = 70; cam.bottom = -70; cam.near = 10; cam.far = 220;
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
+  if (Tex.REAL) { const big = q >= 2 ? 4096 : (window.innerWidth > 1000 ? 2048 : 1536); sun.shadow.mapSize.set(big, big); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; sun.shadow.radius = q >= 2 ? 1.6 : 1; }
   sc.add(sun); sc.add(sun.target);
   sc.add(new THREE.AmbientLight(0xffffff, 0.08));
   MAP.build(sc, q);
@@ -45,8 +46,8 @@ G.init = function () {
   // birinci şahıs sahnesi
   this.vmScene = new THREE.Scene();
   this.vmCamera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.01, 10);
-  this.vmScene.add(new THREE.HemisphereLight(0xdde8ff, 0x5a4a35, 0.5));
-  const vl = new THREE.DirectionalLight(0xfff0d8, 0.65); vl.position.set(1, 2, 1.5); this.vmScene.add(vl);
+  const vh = this.vmHemi = new THREE.HemisphereLight(0xdde8ff, 0x5a4a35, 0.5); this.vmScene.add(vh);
+  const vl = this.vmSun = new THREE.DirectionalLight(0xfff0d8, 0.65); vl.position.set(1, 2, 1.5); this.vmScene.add(vl); this.vmLit = 1;
   this.vm = { root: new THREE.Group(), gun: null, arms: null, flash: null, kick: 0, bob: 0, swayX: 0, swayY: 0, team: null };
   this.vmScene.add(this.vm.root);
   const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: FX.muzzleTex, color: 0xffe0a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -62,6 +63,16 @@ G.init = function () {
 // Harita ortamı: sis, gökyüzü rengi, ışık tonları
 G.applyMapEnv = function () {
   const env = MAP.env(), R = Tex.RETRO;
+  if (MAP.real) {      // gerçekçi: güneş, gök ve pus haritaya özel; gökyüzünden yansıma haritası
+    const T = MAP.real.T, q = S.graphics, sc = this.scene; Audio3.setEnv(MAP.info.theme); if (this.running) Audio3.ambStart(MAP.info.theme);
+    sc.fog.color.setHex(T.fog); sc.fog.near = T.fogN; sc.fog.far = T.fogF; sc.background.setHex(T.fog);
+    this.sun.position.set(...T.sun); this.sun.color.setHex(T.sunCol).convertSRGBToLinear(); this.sun.intensity = T.sunI;
+    this.hemi.color.setHex(T.hemiSky).convertSRGBToLinear(); this.hemi.groundColor.setHex(T.hemiGr).convertSRGBToLinear();
+    this.hemiBase = T.hemiI * (q >= 2 ? 0.9 : q === 1 ? 1.35 : 1.5); this.hemi.intensity = this.hemiBase; this.renderer.toneMappingExposure = T.exp;
+    if (q >= 1) RealTex.setEnv(RealTex.makeEnv(this.renderer, MAP.info.theme + q, MAP.real.skyTex, MAP.real.sun, T.hemiGr));
+    if (this.vmSun) { this.vmSun.color.copy(this.sun.color); this.vmHemi.color.copy(this.hemi.color); this.vmHemi.groundColor.copy(this.hemi.groundColor); }
+    this.renderer.shadowMap.needsUpdate = true; return;
+  }
   Audio3.setEnv(MAP.info.theme); if (this.running) Audio3.ambStart(MAP.info.theme);
   this.scene.fog.color.setHex(R ? env.fogR : env.fog);
   this.scene.background.setHex(env.bg);
@@ -1211,10 +1222,19 @@ G.render = function (dt) {
   Cheats.drawESP(cam);
   const showVm = p.alive && !tp && !(sc && viewE.def.type === 'sniper');
   if (showVm && this.vm.gun) {
+    if (MAP.real) this.lightViewmodel(eye, dt);
     this.animateViewmodel(dt);
     r.clearDepth();
     r.render(this.vmScene, this.vmCamera);
   }
+};
+// gerçekçi stil: eldeki silah, oyuncunun durduğu yerin ışığını alır (güneş yönü bakışa göre döner; gölgede/tünelde kararır)
+G.lightViewmodel = function (eye, dt) {
+  const T = MAP.real.T, L = Math.hypot(...T.sun), d = this._vmDir || (this._vmDir = new THREE.Vector3());
+  if ((this._vmN = (this._vmN || 0) + 1) % 8 === 1) { this._vmShade = Phys.blocked(eye, { x: eye.x + T.sun[0] / L * 70, y: eye.y + T.sun[1] / L * 70, z: eye.z + T.sun[2] / L * 70 }) ? 0 : 1; const c = MAP.w2c(eye.x, eye.z); this._vmIn = MAP.cell(c[0], c[1]) === 'u' ? 0.45 : 1; }
+  this.vmLit += ((this._vmShade || 0) - this.vmLit) * Math.min(1, dt * 7); this._vmAmb = (this._vmAmb || 1) + ((this._vmIn || 1) - (this._vmAmb || 1)) * Math.min(1, dt * 5);
+  d.set(T.sun[0] / L, T.sun[1] / L, T.sun[2] / L).applyQuaternion(this._vmQ || (this._vmQ = new THREE.Quaternion()).copy(this.camera.quaternion).invert()); this._vmQ = null;
+  this.vmSun.position.copy(d).multiplyScalar(5); this.vmSun.intensity = T.sunI * 0.8 * (0.1 + 0.9 * this.vmLit); this.vmHemi.intensity = T.hemiI * 1.1 * this._vmAmb * (0.75 + 0.25 * this.vmLit);
 };
 G.animateViewmodel = function (dt) {
   const vm = this.vm, p = this.player, g = vm.gun;

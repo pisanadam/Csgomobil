@@ -442,7 +442,7 @@ const UI = {
     const nv = p.alive && p.nvg;
     if (this.cache.nv !== nv) { this.cache.nv = nv; $('bNvg').classList.toggle('hidden', !nv); }
     const nvOn = !!(view.alive && view.nvg && view.nvgOn);
-    if (this.cache.nvOn !== nvOn) { this.cache.nvOn = nvOn; $('nvg').classList.toggle('hidden', !nvOn); if (G.hemi) G.hemi.intensity = (Tex.RETRO ? 0.72 : 0.62) * (nvOn ? 1.9 : 1); }
+    if (this.cache.nvOn !== nvOn) { this.cache.nvOn = nvOn; $('nvg').classList.toggle('hidden', !nvOn); if (G.hemi) G.hemi.intensity = (G.hemiBase || (Tex.RETRO ? 0.72 : 0.62)) * (nvOn ? 1.9 : 1); }
     const rad = p.alive && !G.ffa;
     if (this.cache.rad !== rad) { this.cache.rad = rad; $('bRadio').classList.toggle('hidden', !rad); }
     // yuvalar

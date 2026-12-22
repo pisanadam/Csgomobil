@@ -389,7 +389,7 @@ body.mobile #adminBtn{left:auto;right:10px;top:192px}
       <div class="field"><label>Tarama Yardımı</label><div class="seg" data-set="sprayAssist" data-opts='[[0,"Kapalı"],[1,"Düşük"],[2,"Orta"],[3,"Yüksek"]]'></div></div>
       <div class="field"><label>Grafik</label><div class="seg" data-set="graphics" data-opts='[[0,"Düşük"],[1,"Orta"],[2,"Yüksek"]]' data-reload="1"></div></div>
       <div class="field"><label>Karakter Detayı</label><div class="seg" data-set="charQ" data-opts='[[0,"Basit"],[1,"Orta"],[2,"Yüksek"]]'></div></div>
-      <div class="field"><label>Doku Stili</label><div class="seg" data-set="texStyle" data-opts='[["retro","Retro"],["modern","Modern"]]' data-reload="1"></div></div>
+      <div class="field"><label>Doku Stili</label><div class="seg" data-set="texStyle" data-opts='[["real","Gerçekçi"],["modern","Modern"],["retro","Retro"]]' data-reload="1"></div></div>
       <div class="field"><label>Netlik (Çözünürlük)</label><div class="seg" data-set="sharp" data-opts='[[0,"Düşük"],[1,"Orta"],[2,"Yüksek"],[3,"Ultra"]]'></div></div>
     </div>
     <div class="row" style="margin-top:16px">
@@ -484,7 +484,7 @@ body.mobile #adminBtn{left:auto;right:10px;top:192px}
     <div class="menuGrid tabc hidden" data-tab="gfx">
       <div class="field"><label>Karakter Detayı</label><div class="seg" data-set="charQ" data-opts='[[0,"Basit (eski)"],[1,"Orta"],[2,"Yüksek"]]'></div><div style="font-size:12px;color:var(--dim)">Orta: yuvarlak hatlı, kasklı/yelekli yeni karakterler (hafif). Yüksek: daha pürüzsüz, gerçekçi ışık yansıması ve ek detaylar (sırt çantası, anten, armalar). Telefon ısınırsa Orta ya da Basit seç.</div></div>
       <div class="field"><label>Grafik Kalitesi</label><div class="seg" data-set="graphics" data-opts='[[0,"Düşük"],[1,"Orta"],[2,"Yüksek"]]' data-reload="1"></div><div style="font-size:12px;color:var(--dim)">Gölge/kalite değişiklikleri sonraki açılışta tam uygulanır.</div></div>
-      <div class="field"><label>Doku Stili</label><div class="seg" data-set="texStyle" data-opts='[["retro","Retro (eski okul)"],["modern","Modern"]]' data-reload="1"></div><div style="font-size:12px;color:var(--dim)">Değişiklik oyun yeniden açılınca uygulanır.</div></div>
+      <div class="field"><label>Doku Stili</label><div class="seg" data-set="texStyle" data-opts='[["real","Gerçekçi"],["modern","Modern"],["retro","Retro (eski okul)"]]' data-reload="1"></div><div style="font-size:12px;color:var(--dim)">Değişiklik oyun yeniden açılınca uygulanır.</div></div>
       <div class="field"><label>Netlik (Çözünürlük)</label><div class="seg" data-set="sharp" data-opts='[[0,"Düşük"],[1,"Orta"],[2,"Yüksek"],[3,"Ultra"]]'></div><div style="font-size:12px;color:var(--dim)">Yüksek = keskin görüntü. Telefon ısınır/kasarsa Orta seç.</div></div>
       <div class="field"><label>⚡ Otomatik performans</label><div class="seg" data-set="autoRes" data-opts='[[true,"Açık"],[false,"Kapalı"]]'></div><div style="font-size:12px;color:var(--dim)">Kare hızı düşerse çözünürlüğü kendiliğinden azaltır, toparlanınca geri yükseltir.</div></div>
       <div class="field"><label>Arayüz Stili</label><div class="seg" data-set="hudStyle" data-opts='[["modern","Modern"],["classic","Klasik (kehribar)"]]'></div></div>
@@ -641,6 +641,8 @@ body.mobile #adminBtn{left:auto;right:10px;top:192px}
 <script src="js/audio.js"></script>
 <script src="js/weapons.js"></script>
 <script src="js/textures.js"></script>
+<script src="js/realtex.js"></script>
+<script src="js/realmap.js"></script>
 <script src="js/map.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/models.js"></script>

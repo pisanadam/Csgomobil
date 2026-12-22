@@ -224,7 +224,8 @@ const Models = (function () {
     const o = Object.assign({}, opt); const rough = o.rough === undefined ? 0.85 : o.rough, metal = o.metal || 0; delete o.rough; delete o.metal;
     if (o.color !== undefined) o.color = new THREE.Color(o.color).convertSRGBToLinear();   // koyu tonlar gerçekten koyu görünsün
     if (o.emissive !== undefined) o.emissive = new THREE.Color(o.emissive).convertSRGBToLinear();
-    const m = q >= 2 ? new THREE.MeshStandardMaterial(Object.assign({ roughness: rough, metalness: metal }, o)) : new THREE.MeshLambertMaterial(o);
+    const rl = Tex.REAL && S.graphics >= 1, m = q >= 2 || rl ? new THREE.MeshStandardMaterial(Object.assign({ roughness: rough, metalness: metal }, o)) : new THREE.MeshLambertMaterial(o);
+    if (rl) RealTex.regEnv(m, 0.85);
     return (hqMatCache[k] = m);
   }
   // yuvarlatılmış kutu (normaller kavise göre)

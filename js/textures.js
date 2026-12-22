@@ -23,7 +23,7 @@ const Tex = (function () {
       ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
     }
   }
-  const RETRO = (typeof S !== 'undefined') && S.texStyle === 'retro';
+  const RETRO = (typeof S !== 'undefined') && S.texStyle === 'retro', REAL = (typeof S !== 'undefined') && S.texStyle === 'real';   // stil açılışta sabitlenir
   // Eski okul görünüm: düşük çözünürlük, sınırlı renk, sıralı titreşim (dither), daha doygun ve kontrastlı
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   function retroize(src, size, keepAlpha) {
@@ -271,5 +271,5 @@ const Tex = (function () {
     noise(x, S, S, 14, r);
     return toTex(c);
   }
-  return { RETRO, brick, sandstone, plaster, ground, tiles, crate, metal, concrete, siteLetter, sky, soft, smokePuff, muzzle, bulletHole, camo };
+  return { RETRO, REAL, brick, sandstone, plaster, ground, tiles, crate, metal, concrete, siteLetter, sky, soft, smokePuff, muzzle, bulletHole, camo };
 })();
