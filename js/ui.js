@@ -81,7 +81,10 @@ const UI = {
     document.body.classList.toggle('hudclassic', S.hudStyle === 'classic');
     if ((key === 'netCheats' || key === 'netCheatCats') && Net.role === 'host') Net.lobbyBroadcast();
     if (key === 'mvpStart' || key === 'mvpLen') { Music.clampSel(); Music.drawWave(); }
-    if (key === 'map' && G.renderer && !G.running) G.loadMap(S.map === 'random' ? 'dust' : S.map);
+    if (key === 'map' && G.renderer && !G.running) {      // menü arka planı: önce gösterge çizilir, sonra yalnızca son seçilen harita kurulur
+      const id = S.map === 'random' ? 'dust' : S.map; clearTimeout(this._mapT);
+      if (id !== MAP.current) { this.mapBusy(true); this._mapT = setTimeout(() => { if (!G.running) G.loadMap(id); this.mapBusy(false); }, 120); } else this.mapBusy(false);
+    }
     if (key === 'fov' && G.camera) { G.camera.fov = S.fov; G.camera.updateProjectionMatrix(); }
   },
   openSettings() { this.refreshSettings(); $('settings').classList.remove('hidden'); Music.ensureWave(); },
@@ -90,7 +93,12 @@ const UI = {
     if (this.needReload && !G.running) { this.needReload = false; location.reload(); }
   },
   // ---------- Akış ----------
+  mapBusy(on) {
+    let el = $('mapBusy'); if (!el) { el = document.createElement('div'); el.id = 'mapBusy'; el.textContent = 'Harita hazırlanıyor…'; el.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9999;background:rgba(10,14,20,.88);color:#fff;font:600 15px system-ui,sans-serif;padding:10px 18px;border-radius:8px;pointer-events:none'; document.body.appendChild(el); }
+    el.style.display = on ? '' : 'none';
+  },
   play() {
+    clearTimeout(this._mapT); this.mapBusy(false);
     if (Net.role === 'client') { if (!Net.pendingStart) { this.quit(); return; } $('matchEnd').classList.add('hidden'); $('netPanel').classList.add('hidden'); }
     Audio3.init();
     $('mainMenu').classList.add('hidden');
@@ -233,7 +241,6 @@ const UI = {
     const p = G.player; if (!p) return;
     const mate = !G.ffa && e.team === p.team;
     if (!mate && !all) return;
-    if (!e.isPlayer) Audio3.radio(); // rakip takımın telsizini duyamazsın
     const box = $('chat'); if (!box) return;
     const el = document.createElement('div'); el.className = 'cm';
     const tag = all && !mate ? '[TÜMÜ] ' : (e.alive ? '' : '[ÖLÜ] ');

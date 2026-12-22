@@ -1263,7 +1263,8 @@ G.animateViewmodel = function (dt) {
 G.sound = function (kind, e, f) {
   const pos = e && !e.isPlayer ? e.pos : null;
   if (kind === 'click') Audio3.click(pos, f);
-  else if (kind === 'reload') Audio3.reload(pos, e && e.def);
+  else if (kind === 'shell') Audio3.shell(pos);
+  else if (kind === 'reload') Audio3.reload(pos, e && e.def, e);
 };
 
 // ================= ÖLÜM KALIM =================

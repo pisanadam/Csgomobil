@@ -189,7 +189,7 @@ class Entity {
       if (this.reloadT <= 0 && w && w.def.mag) {
         if (w.def.shellReload) {
           if (w.reserve > 0 && w.mag < w.def.mag) { w.mag++; w.reserve--; }
-          if (w.mag < w.def.mag && w.reserve > 0) { this.reloadT = w.def.reload; if (typeof G !== 'undefined') G.sound('click', this, 1400); }
+          if (w.mag < w.def.mag && w.reserve > 0) { this.reloadT = w.def.reload; if (typeof G !== 'undefined') G.sound('shell', this); }
         } else {
           const need = w.def.mag - w.mag, take = Math.min(need, w.reserve);
           w.mag += take; w.reserve -= take;
